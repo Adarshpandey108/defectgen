@@ -10,26 +10,41 @@ lora:
 
 train:
   learning_rate: 1.0e-4
-  max_steps: 1000           # spec range: 800-1500
+  max_steps: 800            # optimizer steps; spec range 800-1500. Budget: < 45 min on a T4
   batch_size: 1
   gradient_accumulation: 4
   mixed_precision: fp16
   gradient_checkpointing: true
   use_8bit_adam: true
-  sample_every: 200
+  max_grad_norm: 1.0
+  mask_loss_weight: 3.0     # loss weight inside the (latent) defect mask; 1.0 = plain MSE
   seed: 0
 
+# Strong augmentation for K = 3. Crops are taken at NATIVE resolution around the defect, then
+# resized to `resolution`, so texture scale matches Phase 3 (which inpaints native 512 crops).
 augment:
+  crop_px_range: [448, 640] # native-pixel crop side; resized to 512 => ~0.8x-1.25x scale jitter
+  center_jitter: 0.25       # defect centre lands within +/- this share of the crop from its centre
   hflip: true
   vflip: true
   rot90: true
-  crop_around_defect: true
+  mask_dilate_px: 6         # grow the inpaint mask so the model also learns the defect border
 
 prompt_template: "a photo of leather with sks {defect} defect"
+prompts: {}                 # optional per-type override, e.g. {glue: "a photo of ..."}
+
+sampling:
+  every_steps: 200          # sample grid + adapter checkpoint every N optimizer steps
+  num_samples: 8
+  num_inference_steps: 25
+  guidance_scale: 7.5
+  seed: 1234                # fixed so grids at different steps are comparable
 
 paths:
-  output_dir: outputs/lora  # overridden on Colab to a Google Drive folder
+  output_root: outputs/lora # overridden on Colab to a Google Drive folder
+  results_csv: results/lora.csv
 
 dry_run:
   max_steps: 2
   num_images: 4
+  num_inference_steps: 2
