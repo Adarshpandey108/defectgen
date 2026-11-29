@@ -77,19 +77,32 @@ def mask_to_tensor(mask: np.ndarray, torch: Any) -> Any:
     return torch.from_numpy(mask.astype(np.float32))[None, None]
 
 
+def _from_pretrained(cls: Any, base_model: str, subfolder: str, dtype: Any) -> Any:
+    """Prefer the fp16 safetensors variant on GPU (half the download, no pickle); fall back."""
+    import torch
+
+    if dtype == torch.float16:
+        try:
+            return cls.from_pretrained(
+                base_model, subfolder=subfolder, torch_dtype=dtype, variant="fp16"
+            )
+        except (OSError, ValueError) as err:
+            print(
+                f"[train_lora] no fp16 variant for {subfolder} ({type(err).__name__}); "
+                "loading the default weights"
+            )
+    return cls.from_pretrained(base_model, subfolder=subfolder, torch_dtype=dtype)
+
+
 def load_models(base_model: str, device: Any, dtype: Any) -> dict[str, Any]:
     from diffusers import AutoencoderKL, DDPMScheduler, UNet2DConditionModel
     from transformers import CLIPTextModel, CLIPTokenizer
 
     models = {
         "tokenizer": CLIPTokenizer.from_pretrained(base_model, subfolder="tokenizer"),
-        "text_encoder": CLIPTextModel.from_pretrained(
-            base_model, subfolder="text_encoder", torch_dtype=dtype
-        ),
-        "vae": AutoencoderKL.from_pretrained(base_model, subfolder="vae", torch_dtype=dtype),
-        "unet": UNet2DConditionModel.from_pretrained(
-            base_model, subfolder="unet", torch_dtype=dtype
-        ),
+        "text_encoder": _from_pretrained(CLIPTextModel, base_model, "text_encoder", dtype),
+        "vae": _from_pretrained(AutoencoderKL, base_model, "vae", dtype),
+        "unet": _from_pretrained(UNet2DConditionModel, base_model, "unet", dtype),
         "noise_scheduler": DDPMScheduler.from_pretrained(base_model, subfolder="scheduler"),
     }
     if models["unet"].config.in_channels != 9:
