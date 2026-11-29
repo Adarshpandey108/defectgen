@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Data: keep only the committed split file
+data/*
+!data/splits.json
+!data/.gitkeep
+
+# Large artifacts (live on Google Drive / Hugging Face Hub)
+runs/
+outputs/
+*.pt
+*.safetensors
+*.ckpt
+*.tar.xz
+
+# Results: CSVs and plots are committed; dry-run output is not
+results/dryrun*.csv
+
+# OS / editor
+.DS_Store
+.ipynb_checkpoints/
+.vscode/

@@ -1,0 +1,37 @@
+# Uses .venv if present, otherwise the active python (e.g. on Colab).
+PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
+
+.PHONY: venv setup setup-detect test lint format download splits baseline-dry-run clean
+
+venv:
+	python3 -m venv .venv
+	.venv/bin/python -m pip install --upgrade pip
+
+setup:
+	$(PYTHON) -m pip install -e ".[dev]"
+
+setup-detect:
+	$(PYTHON) -m pip install -e ".[dev,detect]"
+
+test:
+	$(PYTHON) -m pytest
+
+lint:
+	$(PYTHON) -m ruff check src tests
+	$(PYTHON) -m ruff format --check src tests
+
+format:
+	$(PYTHON) -m ruff check --fix src tests
+	$(PYTHON) -m ruff format src tests
+
+download:
+	$(PYTHON) -m defectgen.data.download
+
+splits:
+	$(PYTHON) -m defectgen.data.splits
+
+baseline-dry-run:
+	$(PYTHON) -m defectgen.detect.train_eval --method real --k 3 --seed 0 --dry-run
+
+clean:
+	rm -rf .pytest_cache .ruff_cache build *.egg-info src/*.egg-info

@@ -1,0 +1,35 @@
+# Detector configuration. Identical for EVERY run (protocol rule 4): only training data changes.
+model:
+  weights: yolo11n-seg.pt   # nano segmentation; never named in user-facing text
+  imgsz: 512
+  epochs: 100
+  patience: 20              # early stopping on VAL only
+  batch: 8
+  optimizer: AdamW
+  lr0: 0.001
+  workers: 2
+  deterministic: true
+  amp: true
+
+seeds: [0, 1, 2]
+
+labels:
+  min_polygon_area_px: 10   # ignore mask fragments smaller than this
+  link_images: true         # symlink images into YOLO dataset dirs instead of copying
+
+copy_paste:
+  per_type: 100             # copy-paste images added per defect type (baseline)
+  scale_range: [0.8, 1.2]
+  margin_px: 8              # context kept around the defect when cutting it out
+  feather_px: 7             # gaussian kernel for soft paste edges (odd number)
+  max_tries: 20
+
+dry_run:
+  epochs: 2
+  images_per_split: 4
+
+paths:
+  work_dir: runs            # YOLO datasets, checkpoints, generated copy-paste images
+  baseline_csv: results/baseline.csv
+  detector_csv: results/detector.csv
+  dry_run_csv: results/dryrun.csv

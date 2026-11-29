@@ -1,0 +1,35 @@
+# Inpainting LoRA configuration (Phase 2). One run = (defect_type, K).
+base_model: stable-diffusion-v1-5/stable-diffusion-inpainting
+resolution: 512
+
+lora:
+  rank: 8
+  alpha: 8
+  dropout: 0.0
+  target_modules: [to_q, to_k, to_v, to_out.0]
+
+train:
+  learning_rate: 1.0e-4
+  max_steps: 1000           # spec range: 800-1500
+  batch_size: 1
+  gradient_accumulation: 4
+  mixed_precision: fp16
+  gradient_checkpointing: true
+  use_8bit_adam: true
+  sample_every: 200
+  seed: 0
+
+augment:
+  hflip: true
+  vflip: true
+  rot90: true
+  crop_around_defect: true
+
+prompt_template: "a photo of leather with sks {defect} defect"
+
+paths:
+  output_dir: outputs/lora  # overridden on Colab to a Google Drive folder
+
+dry_run:
+  max_steps: 2
+  num_images: 4

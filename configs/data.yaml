@@ -1,0 +1,35 @@
+# Dataset + split configuration (Phase 1).
+category: leather
+defect_types: [color, cut, fold, glue, poke]
+
+paths:
+  data_root: data                  # MVTec AD is extracted to <data_root>/mvtec_ad/<category>
+  mvtec_subdir: mvtec_ad
+  splits_file: data/splits.json
+
+download:
+  # MVTec gates downloads behind a licence form (CC BY-NC-SA 4.0):
+  #   https://www.mvtec.com/company/research/datasets/mvtec-ad/downloads
+  # Accept it, then either paste the leather link here / pass --url, or pass --archive.
+  url: null
+  image_ext: .png
+
+# Expected file counts for verification (MVTec AD leather).
+expected_counts:
+  train:
+    good: 245
+  test:
+    good: 32
+    color: 19
+    cut: 19
+    fold: 17
+    glue: 19
+    poke: 18
+
+splits:
+  seed: 42
+  test_per_type: 6
+  val_per_type: 3
+  # Share of clean test/good images that go to val (rest go to test).
+  good_val_fraction: 0.33
+  k_values: [3, 5, all]
