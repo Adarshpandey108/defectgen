@@ -187,7 +187,7 @@ def diffusion_loss(
 def build_pipeline(models: dict[str, Any], base_model: str) -> Any:
     from diffusers import DPMSolverMultistepScheduler, StableDiffusionInpaintPipeline
 
-    return StableDiffusionInpaintPipeline(
+    pipe = StableDiffusionInpaintPipeline(
         vae=models["vae"],
         text_encoder=models["text_encoder"],
         tokenizer=models["tokenizer"],
@@ -197,6 +197,8 @@ def build_pipeline(models: dict[str, Any], base_model: str) -> Any:
         feature_extractor=None,
         requires_safety_checker=False,
     )
+    pipe.set_progress_bar_config(disable=True)  # keep logs readable (one line per 25 steps)
+    return pipe
 
 
 def save_sample_grid(

@@ -93,7 +93,10 @@ make setup-detect
 python -m defectgen.detect.train_eval --method real --k 3 --seed 0 --dry-run
 ```
 
-Training runs on Google Colab (free T4): open `notebooks/03_colab_detector_sweep.ipynb`.
+Training runs on free GPUs:
+- Detector sweep: Google Colab (T4), `notebooks/03_colab_detector_sweep.ipynb`
+- LoRA training: Kaggle (2 × T4, two LoRAs in parallel), `notebooks/01_kaggle_lora.ipynb`,
+  or Colab, `notebooks/01_colab_lora.ipynb`
 
 ## Repo layout
 
