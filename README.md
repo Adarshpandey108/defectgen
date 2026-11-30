@@ -55,22 +55,24 @@ tests, not just written down:
 
 ## Results
 
-_Pending (Phase 5). Cells will hold test mask mAP50, mean ± std over seeds 0, 1, 2._
+Test mask mAP50, mean ± std over seeds 0, 1, 2. GenAI columns are filled in Phase 4.
+Every run sees the same training budget (1600 images per epoch, up to 30 epochs), so a
+small real-only set is not trained for fewer steps than a large augmented one.
 
 | Real images per type (K) | Real only | + Copy-paste | + GenAI synthetic (best on val) | + Both |
 |---|---|---|---|---|
-| 3 | | | | |
-| 5 | | | | |
-| All (8–10) | | | | |
+| 3 | 0.600 ± 0.025 | 0.743 ± 0.035 | | |
+| 5 | 0.653 ± 0.066 | 0.765 ± 0.015 | | |
+| All (8–10) | 0.742 ± 0.051 | 0.923 ± 0.018 | | |
 
 ## Project status
 
 | Phase | Status |
 |---|---|
 | 0 · Repo setup: config loader, seeding, append-only results CSV | ✅ done |
-| 1 · Data, splits, YOLO labels, real-only + copy-paste baselines | ✅ code done · ⏳ Colab sweep to run |
+| 1 · Data, splits, YOLO labels, real-only + copy-paste baselines | ✅ done: 18 runs, equal training budget, see `results/baseline.csv` |
 | 2 · Inpainting LoRA per defect type × K | ✅ done: 15 adapters trained (~36 min each, 3.1 GB peak GPU), see `results/lora.csv` |
-| 3 · Synthetic generation, label refinement, KID / real-vs-fake | ⬜ |
+| 3 · Synthetic generation, label refinement, KID / real-vs-fake | ✅ code done · ⏳ generation running |
 | 4 · 36-run detector sweep | ⬜ |
 | 5 · Results report | ⬜ |
 | 6 · Hugging Face Space demo | ⬜ |
