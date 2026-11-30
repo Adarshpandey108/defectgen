@@ -1,0 +1,16 @@
+run_id,category,defect,k,seed,steps,base_model,lora_rank,dry_run,final_loss,train_minutes,peak_gpu_gb,device,prompt
+leather-lora-color-k3-s0,leather,color,3,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01198,35.9,3.11,cuda,a photo of leather with sks color defect
+leather-lora-color-k5-s0,leather,color,5,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01222,36.22,3.11,cuda,a photo of leather with sks color defect
+leather-lora-color-kall-s0,leather,color,all,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01101,35.38,3.11,cuda,a photo of leather with sks color defect
+leather-lora-cut-k3-s0,leather,cut,3,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01311,36.21,3.11,cuda,a photo of leather with sks cut defect
+leather-lora-cut-k5-s0,leather,cut,5,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01493,35.4,3.11,cuda,a photo of leather with sks cut defect
+leather-lora-cut-kall-s0,leather,cut,all,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01586,36.17,3.11,cuda,a photo of leather with sks cut defect
+leather-lora-fold-k3-s0,leather,fold,3,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.03342,35.37,3.11,cuda,a photo of leather with sks fold defect
+leather-lora-fold-k5-s0,leather,fold,5,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.03258,36.19,3.11,cuda,a photo of leather with sks fold defect
+leather-lora-fold-kall-s0,leather,fold,all,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.04244,35.36,3.11,cuda,a photo of leather with sks fold defect
+leather-lora-glue-k3-s0,leather,glue,3,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01121,36.27,3.11,cuda,a photo of leather with sks glue defect
+leather-lora-glue-k5-s0,leather,glue,5,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01437,35.45,3.11,cuda,a photo of leather with sks glue defect
+leather-lora-glue-kall-s0,leather,glue,all,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.01641,36.19,3.11,cuda,a photo of leather with sks glue defect
+leather-lora-poke-k3-s0,leather,poke,3,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.00823,35.36,3.11,cuda,a photo of leather with sks poke defect
+leather-lora-poke-k5-s0,leather,poke,5,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.00817,36.17,3.11,cuda,a photo of leather with sks poke defect
+leather-lora-poke-kall-s0,leather,poke,all,0,800,stable-diffusion-v1-5/stable-diffusion-inpainting,8,False,0.00872,35.22,3.11,cuda,a photo of leather with sks poke defect

@@ -69,7 +69,7 @@ _Pending (Phase 5). Cells will hold test mask mAP50, mean ± std over seeds 0, 1
 |---|---|
 | 0 · Repo setup: config loader, seeding, append-only results CSV | ✅ done |
 | 1 · Data, splits, YOLO labels, real-only + copy-paste baselines | ✅ code done · ⏳ Colab sweep to run |
-| 2 · Inpainting LoRA per defect type × K | ✅ code done · ⏳ Colab training to run |
+| 2 · Inpainting LoRA per defect type × K | ✅ done: 15 adapters trained (~36 min each, 3.1 GB peak GPU), see `results/lora.csv` |
 | 3 · Synthetic generation, label refinement, KID / real-vs-fake | ⬜ |
 | 4 · 36-run detector sweep | ⬜ |
 | 5 · Results report | ⬜ |
