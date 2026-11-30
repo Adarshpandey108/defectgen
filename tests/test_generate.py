@@ -14,7 +14,7 @@ from defectgen.detect.train_eval import load_extra_set
 from defectgen.gen import generate as g
 
 MASKS = MaskParams(0.7, (0, 360), (0.7, 1.3), (6, 12), 0.35, 2.5, 2)
-REFINE = RefineParams(0.08, 1, 0.15, 0.02, 1, 1, 3, 3)
+REFINE = RefineParams(0.08, 1, 0.15, 0.02, 1, 1, 3, 3, 0.25)
 
 
 def _settings(**kw) -> g.GenSettings:

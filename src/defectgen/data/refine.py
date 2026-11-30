@@ -3,9 +3,12 @@
 - composite: blend the inpainted crop into the clean image only inside the inpaint region, so
   every pixel outside it stays exactly the real clean image.
 - refine_label: the label is the set of pixels that actually changed (inside the region), not
-  the requested mask, so it matches what was painted.
-- judge: reject samples where almost nothing changed inside the mask, or where the model
-  disturbed the background outside it (measured on the raw output, before compositing).
+  the requested mask, so it matches what was painted. Faint defects change pixels in scattered
+  specks, so gaps are closed with a kernel scaled to the region's size: one solid shape, like
+  a real annotation.
+- judge: reject samples where almost nothing changed inside the mask (counted on the raw changed
+  pixels, so smoothing cannot rescue a weak sample), or where the model disturbed the background
+  outside it (measured on the raw output, before compositing).
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import cv2
 import numpy as np
 
 from defectgen.config import get
+from defectgen.data.masks import equivalent_diameter
 
 ACCEPTED = "accepted"
 TOO_LITTLE_CHANGE = "too_little_change"
@@ -34,6 +38,7 @@ class RefineParams:
     leak_blur_px: int  # stronger blur for the leak check: catches colour / brightness shifts
     min_label_area_px: int
     feather_px: int
+    close_frac: float  # label gap-closing kernel, as a share of the region's equivalent diameter
 
     @classmethod
     def from_config(cls, cfg: dict[str, Any]) -> RefineParams:
@@ -47,6 +52,7 @@ class RefineParams:
             leak_blur_px=int(r["leak_blur_px"]),
             min_label_area_px=int(r["min_label_area_px"]),
             feather_px=int(r["feather_px"]),
+            close_frac=float(r["close_frac"]),
         )
 
 
@@ -102,12 +108,26 @@ def fill_holes(mask: np.ndarray) -> np.ndarray:
     return out > 0
 
 
+def changed_pixels(
+    clean: np.ndarray, result: np.ndarray, region: np.ndarray, params: RefineParams
+) -> np.ndarray:
+    """Raw per-pixel decision: changed by more than the threshold, inside `region`."""
+    return (change_map(clean, result, params.blur_px) > params.diff_threshold) & region
+
+
+def close_kernel(region: np.ndarray, close_frac: float) -> int:
+    """Odd kernel size (>= 5) for closing label gaps, scaled to the region's size."""
+    k = int(equivalent_diameter(region) * close_frac)
+    return max(5, _odd(k))
+
+
 def refine_label(
     clean: np.ndarray, result: np.ndarray, region: np.ndarray, params: RefineParams
 ) -> np.ndarray:
-    """Pixels inside `region` that changed by more than the threshold, cleaned up."""
-    changed = (change_map(clean, result, params.blur_px) > params.diff_threshold) & region
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    """Pixels inside `region` that changed, merged into solid shapes and cleaned up."""
+    changed = changed_pixels(clean, result, region, params)
+    k = close_kernel(region, params.close_frac)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
     closed = cv2.morphologyEx(changed.astype(np.uint8), cv2.MORPH_CLOSE, kernel) > 0
     return fill_holes(keep_large(closed & region, params.min_label_area_px)) & region
 
@@ -127,10 +147,16 @@ def leak_fraction(
     return float((changed & outside).sum() / outside.sum())
 
 
-def judge(label: np.ndarray, mask: np.ndarray, leak: float, params: RefineParams) -> Decision:
-    """Accept/reject one sample. `mask` = requested defect mask (not dilated)."""
+def judge(
+    label: np.ndarray, changed: np.ndarray, mask: np.ndarray, leak: float, params: RefineParams
+) -> Decision:
+    """Accept/reject one sample.
+
+    `label` = refined label, `changed` = raw changed pixels, `mask` = requested defect mask
+    (not dilated). The change share uses the raw pixels, never the smoothed label.
+    """
     area = int(label.sum())
-    changed = float((label & mask).sum() / max(int(mask.sum()), 1))
+    changed = float((changed & mask).sum() / max(int(mask.sum()), 1))
     if leak > params.max_leak_fraction:
         reason = LEAK
     elif changed < params.min_changed_fraction:

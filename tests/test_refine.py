@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 import pytest
 
@@ -9,6 +10,8 @@ from defectgen.data.refine import (
     TOO_LITTLE_CHANGE,
     RefineParams,
     change_map,
+    changed_pixels,
+    close_kernel,
     composite,
     fill_holes,
     judge,
@@ -26,6 +29,7 @@ P = RefineParams(
     leak_blur_px=1,
     min_label_area_px=5,
     feather_px=5,
+    close_frac=0.25,
 )
 
 
@@ -98,12 +102,45 @@ def test_judge(label_area, leak, reason):
     mask = _square(16, 24)  # 64 px
     label = np.zeros_like(mask)
     label.flat[np.flatnonzero(mask)[:label_area]] = True
-    d = judge(label, mask, leak, P)
+    d = judge(label, label, mask, leak, P)
     assert d.reason == reason and d.accepted == (reason == ACCEPTED)
 
 
 def test_judge_rejects_tiny_label_even_if_mask_was_tiny():
     mask = np.zeros((40, 40), bool)
     mask[0, 0:3] = True
-    d = judge(mask.copy(), mask, 0.0, P)
+    d = judge(mask.copy(), mask.copy(), mask, 0.0, P)
     assert d.reason == EMPTY_LABEL
+
+
+def test_refine_label_merges_scattered_specks_into_one_shape():
+    """Faint defects change pixels in specks; the label must be one solid shape, not fragments."""
+    clean = _clean()
+    result = clean.copy()
+    for y in range(12, 28, 4):  # 2x2 specks on a 4 px grid, 2 px gaps
+        for x in range(12, 28, 4):
+            result[y : y + 2, x : x + 2] = 20
+    region = _square(10, 30)
+    raw = changed_pixels(clean, result, region, P)
+    label = refine_label(clean, result, region, P)
+
+    n_raw = cv2.connectedComponents(raw.astype(np.uint8))[0] - 1
+    n_label = cv2.connectedComponents(label.astype(np.uint8))[0] - 1
+    assert n_raw == 16 and n_label == 1
+    assert label[13:25, 12:26].all() and not (label & ~region).any()
+
+
+def test_close_kernel_scales_with_region_and_is_odd():
+    small, big = _square(18, 22), _square(0, 40)
+    assert close_kernel(small, 0.25) == 5  # floor
+    k = close_kernel(big, 0.25)
+    assert k % 2 == 1 and k > 5
+
+
+def test_judge_counts_raw_change_not_smoothed_label():
+    """Smoothing must not rescue a weak sample: a full label over few changed pixels is rejected."""
+    mask = _square(16, 24)
+    changed = np.zeros_like(mask)
+    changed[16, 16:20] = True  # 4 of 64 mask px changed
+    d = judge(mask.copy(), changed, mask, 0.0, P)
+    assert d.reason == TOO_LITTLE_CHANGE

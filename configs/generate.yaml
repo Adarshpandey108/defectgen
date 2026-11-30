@@ -30,6 +30,8 @@ refine:
   leak_margin_px: 8           # (512 px scale) ring around the inpaint region the leak check skips
   leak_blur_px: 9
   min_label_area_px: 30       # px; smaller label fragments are dropped
+  close_frac: 0.25            # close label gaps with a kernel this share of the region's size:
+                              # faint defects (fold) otherwise give scattered specks, not a shape
   feather_px: 7               # native px soft edge when pasting the crop back
   save_rejected: 24           # keep the first N rejected samples per unit for inspection
 

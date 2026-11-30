@@ -47,6 +47,7 @@ from defectgen.data.masks import MaskParams, sample_mask
 from defectgen.data.refine import (
     Decision,
     RefineParams,
+    changed_pixels,
     composite,
     judge,
     leak_fraction,
@@ -169,14 +170,15 @@ def finish_attempt(
     t, left, c = attempt.top, attempt.left, attempt.crop_px
     up = lambda m: cv2.resize(m.astype(np.uint8), (c, c), interpolation=cv2.INTER_NEAREST) > 0  # noqa: E731
     leak = leak_fraction(crop512, raw512, inpaint512, params)
-    label512 = refine_label(
-        crop512, composite(crop512, raw512, inpaint512, params.feather_px), inpaint512, params
-    )
+    blended512 = composite(crop512, raw512, inpaint512, params.feather_px)
+    label512 = refine_label(crop512, blended512, inpaint512, params)
+    changed512 = changed_pixels(crop512, blended512, inpaint512, params)
     region, label_crop = up(inpaint512), up(label512)
     painted = cv2.resize(raw512, (c, c), interpolation=cv2.INTER_CUBIC)
     crop_out = composite(clean[t : t + c, left : left + c], painted, region, params.feather_px)
     label_crop &= region
-    decision = judge(label_crop, attempt.mask, leak, params)
+    changed_crop = up(changed512) & region
+    decision = judge(label_crop, changed_crop, attempt.mask, leak, params)
     image = clean.copy()
     image[t : t + c, left : left + c] = crop_out
     label = np.zeros(clean.shape[:2], bool)
