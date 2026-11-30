@@ -72,7 +72,7 @@ small real-only set is not trained for fewer steps than a large augmented one.
 | 0 · Repo setup: config loader, seeding, append-only results CSV | ✅ done |
 | 1 · Data, splits, YOLO labels, real-only + copy-paste baselines | ✅ done: 18 runs, equal training budget, see `results/baseline.csv` |
 | 2 · Inpainting LoRA per defect type × K | ✅ done: 15 adapters trained (~36 min each, 3.1 GB peak GPU), see `results/lora.csv` |
-| 3 · Synthetic generation, label refinement, KID / real-vs-fake | ✅ code done · ⏳ generation running |
+| 3 · Synthetic generation, label refinement, KID / real-vs-fake | ✅ done: 200 accepted images per type per K (fold pass rate 34% at K=3 → 93% at K=all); `results/quality.csv`, sample grids in `results/grids/` |
 | 4 · 36-run detector sweep | ⬜ |
 | 5 · Results report | ⬜ |
 | 6 · Hugging Face Space demo | ⬜ |
