@@ -64,3 +64,21 @@ def test_run_ids_for_resume(tmp_path: Path):
     append_result(path, {"run_id": "x", "seed": 2})
     assert run_exists(path, "x")
     assert not run_exists(path, "y")
+
+
+def _append_many(args: tuple[str, int]) -> None:
+    path, worker = args
+    for i in range(20):
+        append_result(Path(path), {"run_id": f"w{worker}-{i}", "seed": 0, "value": i})
+
+
+def test_parallel_appends_do_not_corrupt(tmp_path):
+    import multiprocessing as mp
+
+    csv_path = tmp_path / "r.csv"
+    with mp.get_context("spawn").Pool(4) as pool:
+        pool.map(_append_many, [(str(csv_path), w) for w in range(4)])
+    rows = read_rows(csv_path)
+    assert len(rows) == 80
+    assert len({r["run_id"] for r in rows}) == 80
+    assert csv_path.read_text().count("run_id") == 1  # one header only

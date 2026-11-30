@@ -23,6 +23,7 @@ outputs/
 
 # Results: CSVs and plots are committed; dry-run output is not
 results/dryrun*.csv
+results/*.lock
 
 # OS / editor
 .DS_Store

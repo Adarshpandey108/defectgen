@@ -111,3 +111,49 @@ def test_validate_args():
         te.validate_args(
             te.parse_args(["--method", "real", "--k", "3", "--seed", "0", "--n-synthetic", "5"])
         )
+
+
+def _fake_train(n: int) -> list[Sample]:
+    return [Sample(f"img{i}", Path(f"/x/{i}.png"), Path(f"/x/{i}_m.png"), "cut") for i in range(n)]
+
+
+@pytest.mark.parametrize("n,epoch", [(15, 1600), (47, 1600), (515, 1600), (1600, 1600), (3, 8)])
+def test_resample_gives_equal_budget(n, epoch):
+    out = te.resample_to_epoch(_fake_train(n), epoch, seed=0)
+    assert len(out) == epoch
+    assert len({s.name for s in out}) == epoch  # every entry is its own dataset file
+    assert {s.image for s in out} == {s.image for s in _fake_train(n)}  # nothing dropped
+    counts = [sum(s.image == t.image for s in out) for t in _fake_train(n)]
+    assert max(counts) - min(counts) <= 1  # balanced: no image favoured
+
+
+def test_resample_is_seeded():
+    a = [s.name for s in te.resample_to_epoch(_fake_train(15), 100, seed=1)]
+    b = [s.name for s in te.resample_to_epoch(_fake_train(15), 100, seed=1)]
+    c = [s.name for s in te.resample_to_epoch(_fake_train(15), 100, seed=2)]
+    assert a == b and a != c
+
+
+def test_resample_refuses_set_larger_than_epoch():
+    with pytest.raises(ValueError, match="epoch_images"):
+        te.resample_to_epoch(_fake_train(10), 8, seed=0)
+
+
+def test_epochs_run_reads_trainer():
+    class Stopper:
+        best_epoch = 7
+
+    class Trainer:
+        epoch = 16  # 0-based index of the last epoch
+        stopper = Stopper()
+
+    assert te.epochs_run(Trainer()) == (17, 7)
+    assert te.epochs_run(object()) == ("", "")
+
+
+def test_config_epoch_fits_largest_planned_train_set():
+    from defectgen.config import load_config
+
+    cfg = load_config("detector")
+    largest = 47 + 5 * cfg["copy_paste"]["per_type"] + 5 * 200  # K=all + copy-paste + 200 syn
+    assert cfg["model"]["epoch_images"] >= largest

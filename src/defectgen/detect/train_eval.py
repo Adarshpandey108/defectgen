@@ -11,6 +11,10 @@ Methods:
 
 Val is used for early stopping / model selection; test is evaluated once, at the end.
 
+Equal training budget: the train list is resampled to `model.epoch_images` entries (small sets
+repeated, remainder drawn at random with the run seed), so a 15-image run and a 1,500-image run
+get the same number of optimizer steps per epoch, the same epochs and the same early stopping.
+
 Usage:
     python -m defectgen.detect.train_eval --method real --k 3 --seed 0
     python -m defectgen.detect.train_eval --method copy_paste --k all --seed 2
@@ -23,8 +27,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -103,6 +109,26 @@ def assert_no_eval_leakage(samples: dict[str, list[Sample]]) -> None:
         raise LeakageError(f"{len(leaked)} val/test images in train: {leaked[:3]}")
 
 
+def resample_to_epoch(train: list[Sample], epoch_images: int, seed: int) -> list[Sample]:
+    """Exactly `epoch_images` entries: whole copies of `train`, then a seeded random remainder.
+
+    Copies get unique names (`<name>__r<i>`) because each becomes its own dataset file.
+    """
+    if not train:
+        raise ValueError("empty training set")
+    if len(train) > epoch_images:
+        raise ValueError(
+            f"{len(train)} training images > epoch_images={epoch_images}; raise "
+            "model.epoch_images so every run gets the same budget"
+        )
+    copies, rest = divmod(epoch_images, len(train))
+    out = list(train)
+    out += [replace(s, name=f"{s.name}__r{c}") for c in range(1, copies) for s in train]
+    extra = random.Random(f"{seed}:epoch").sample(train, rest)
+    out += [replace(s, name=f"{s.name}__r{copies}") for s in extra]
+    return out
+
+
 def limit(samples: dict[str, list[Sample]], n: int) -> dict[str, list[Sample]]:
     """Dry run: keep `n` images per split."""
     return {split: items[:n] for split, items in samples.items()}
@@ -140,6 +166,16 @@ def ensure_copy_paste(
     return out
 
 
+def epochs_run(trainer: Any) -> tuple[int | str, int | str]:
+    """(epochs actually trained, best epoch on val) from an ultralytics trainer, 1-based."""
+    trained = getattr(trainer, "epoch", None)
+    best = getattr(getattr(trainer, "stopper", None), "best_epoch", None)
+    return (
+        "" if trained is None else int(trained) + 1,
+        "" if best is None else int(best),
+    )
+
+
 def train_and_evaluate(
     data_yaml: Path, cfg: dict[str, Any], seed: int, run_dir: Path, epochs: int
 ) -> dict[str, Any]:
@@ -168,6 +204,7 @@ def train_and_evaluate(
     )
     best = YOLO(str(Path(model.trainer.save_dir) / "weights" / "best.pt"))
     out: dict[str, Any] = {}
+    out["epochs_trained"], out["best_epoch"] = epochs_run(model.trainer)
     for split in ("val", "test"):
         metrics = best.val(
             data=str(data_yaml),
@@ -251,9 +288,13 @@ def main(argv: list[str] | None = None) -> int:
 
     samples = build_run_samples(splits, cat_root, k, extra)
     epochs = int(get(cfg, "model.epochs"))
+    epoch_images = int(get(cfg, "model.epoch_images"))
     if args.dry_run:
         samples = limit(samples, int(get(cfg, "dry_run.images_per_split")))
         epochs = int(get(cfg, "dry_run.epochs"))
+        epoch_images = int(get(cfg, "dry_run.epoch_images"))
+    n_unique = len(samples["train"])
+    samples["train"] = resample_to_epoch(samples["train"], epoch_images, seed)
 
     run_dir = work_dir / "detector" / run_id
     data_yaml = write_yolo_dataset(
@@ -264,7 +305,8 @@ def main(argv: list[str] | None = None) -> int:
         link=bool(get(cfg, "labels.link_images")),
     )
     print(
-        f"[train_eval] {run_id}: train={len(samples['train'])} val={len(samples['val'])} "
+        f"[train_eval] {run_id}: train={n_unique} unique -> {len(samples['train'])}/epoch "
+        f"val={len(samples['val'])} "
         f"test={len(samples['test'])} epochs={epochs} seed={seed}"
     )
     started = time.time()
@@ -277,10 +319,13 @@ def main(argv: list[str] | None = None) -> int:
         "k": k,
         "n_copy_paste": n_cp,
         "n_synthetic": args.n_synthetic,
-        "n_train_images": len(samples["train"]),
+        "n_train_images": n_unique,
+        "epoch_images": epoch_images,
         "model": get(cfg, "model.weights"),
         "imgsz": get(cfg, "model.imgsz"),
         "epochs": epochs,
+        "epochs_trained": metrics["epochs_trained"],
+        "best_epoch": metrics["best_epoch"],
         "val_mask_map50": metrics["val_mask_map50"],
         "val_mask_map50_95": metrics["val_mask_map50_95"],
         "test_mask_map50": metrics["test_mask_map50"],

@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import csv
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+
+try:  # POSIX file locks: parallel GPU workers may append to the same CSV
+    import fcntl
+except ImportError:  # pragma: no cover - Windows: no locking, run one writer at a time
+    fcntl = None  # type: ignore[assignment]
 
 REQUIRED_COLUMNS = ("run_id", "seed")
 
@@ -46,9 +52,29 @@ def _validate_row(row: Mapping[str, Any]) -> None:
         raise ResultsError(f"Result row is missing required columns: {missing}")
 
 
+@contextmanager
+def locked(csv_path: Path) -> Iterator[None]:
+    """Exclusive lock on `<csv>.lock` so check-then-append is atomic across processes."""
+    lock_path = csv_path.with_name(csv_path.name + ".lock")
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with lock_path.open("a") as fh:
+        if fcntl is not None:
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            if fcntl is not None:
+                fcntl.flock(fh, fcntl.LOCK_UN)
+
+
 def append_result(csv_path: Path, row: Mapping[str, Any]) -> dict[str, Any]:
     """Append one row. Adds a UTC timestamp. Refuses duplicate run_ids and new columns."""
     _validate_row(row)
+    with locked(csv_path):
+        return _append_unlocked(csv_path, row)
+
+
+def _append_unlocked(csv_path: Path, row: Mapping[str, Any]) -> dict[str, Any]:
     full_row: dict[str, Any] = {**row, "timestamp": datetime.now(UTC).isoformat()}
     header = read_header(csv_path)
     if header is None:

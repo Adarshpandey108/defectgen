@@ -2,8 +2,12 @@
 model:
   weights: yolo11n-seg.pt   # nano segmentation; never named in user-facing text
   imgsz: 512
-  epochs: 100
-  patience: 20              # early stopping on VAL only
+  epochs: 30
+  patience: 10              # early stopping on VAL only (epochs)
+  # Fixed epoch size: every run's train list is resampled to exactly this many images, so all
+  # runs get the same optimizer steps (30 x 1600 / 8 = 6000), validation frequency and patience,
+  # whatever their real/synthetic set size. Must be >= the largest train set (47 + 500 + 1000).
+  epoch_images: 1600
   batch: 8
   optimizer: AdamW
   lr0: 0.001
@@ -27,6 +31,7 @@ copy_paste:
 dry_run:
   epochs: 2
   images_per_split: 4
+  epoch_images: 8
 
 paths:
   work_dir: runs            # YOLO datasets, checkpoints, generated copy-paste images
