@@ -68,14 +68,19 @@ def locked(csv_path: Path) -> Iterator[None]:
 
 
 def append_result(csv_path: Path, row: Mapping[str, Any]) -> dict[str, Any]:
-    """Append one row. Adds a UTC timestamp. Refuses duplicate run_ids and new columns."""
+    """Append one row. Adds a UTC timestamp (a copied row keeps its own).
+
+    Refuses duplicate run_ids and new columns.
+    """
     _validate_row(row)
     with locked(csv_path):
         return _append_unlocked(csv_path, row)
 
 
 def _append_unlocked(csv_path: Path, row: Mapping[str, Any]) -> dict[str, Any]:
-    full_row: dict[str, Any] = {**row, "timestamp": datetime.now(UTC).isoformat()}
+    full_row: dict[str, Any] = {**row}
+    if not full_row.get("timestamp"):
+        full_row["timestamp"] = datetime.now(UTC).isoformat()
     header = read_header(csv_path)
     if header is None:
         header = [*REQUIRED_COLUMNS, *[k for k in full_row if k not in REQUIRED_COLUMNS]]
