@@ -153,7 +153,11 @@ def main(argv: list[str] | None = None) -> int:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     amp = bool(get(cfg, "train.amp")) and device.type == "cuda"
     proc = AutoProcessor.from_pretrained(str(get(cfg, "model")))
-    model = Florence2ForConditionalGeneration.from_pretrained(str(get(cfg, "model"))).to(device)
+    # fp32 master weights: the checkpoint loads as fp16 by default, and AdamW on fp16 weights
+    # turns them into NaN after one step. Speed comes from fp16 autocast + GradScaler instead.
+    model = Florence2ForConditionalGeneration.from_pretrained(
+        str(get(cfg, "model")), dtype=torch.float32
+    ).to(device)
     opt = torch.optim.AdamW(
         model.parameters(),
         lr=float(get(cfg, "train.lr")),
