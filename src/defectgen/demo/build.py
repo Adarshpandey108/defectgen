@@ -1,11 +1,13 @@
 """Build the Space's assets from local results (Phase 6). Nothing here trains or generates.
 
-Writes into paths.assets_dir:
-    models/real_only.pt, models/genai.pt   detectors for configs/demo.yaml K (best VAL seed each)
-    examples/*.jpg                         a few real test images to click on
-    gallery/*.jpg + gallery.json           clean | GenAI defect | label, per defect type and K
-    results/                               report tables, plots and sample grids
-    info.json                              which runs were picked, with their val and test scores
+Writes into paths.assets_dir (served as-is by a static Hugging Face Space):
+    models/real_only.onnx, models/genai.onnx   detectors for configs/demo.yaml K (best VAL seed
+                                               each), exported to ONNX to run in the browser
+    examples/*.jpg                             a few real test images to click on
+    gallery/*.jpg                              clean | GenAI defect | label, per defect type and K
+    results/                                   plots and sample grids
+    data.json                                  everything the page shows: picked runs with their
+                                               val/test scores, report tables, file lists
 
 Usage:
     python -m defectgen.demo.build            # or: make demo-assets
@@ -15,9 +17,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import html
 import json
+import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +47,39 @@ def best_val_run(rows: list[dict[str, str]], method: str, k: str, n_syn: int) ->
     if not runs:
         raise ValueError(f"no {method} runs for K={k}, n_synthetic={n_syn}")
     return max(runs, key=lambda r: (float(r[VAL]), -int(r["seed"])))
+
+
+def report_section(report: str, title: str) -> str:
+    """Body of one '## title' section of results/report.md, up to the next heading or image."""
+    match = re.search(rf"## {re.escape(title)}\n\n(.*?)(?=\n## |\n!\[|\Z)", report, re.S)
+    if not match:
+        raise ValueError(f"section {title!r} not in report")
+    return match.group(1).strip()
+
+
+def md_table_html(md: str) -> str:
+    """A Markdown pipe table -> HTML table (text is escaped)."""
+    lines = [ln.strip().strip("|") for ln in md.strip().splitlines() if ln.strip()]
+    if len(lines) < 2:
+        raise ValueError("not a table")
+    rows = [[html.escape(c.strip()) for c in ln.split("|")] for ln in lines]
+    head = "".join(f"<th>{c}</th>" for c in rows[0])
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows[2:])
+    return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def export_onnx(weights: Path, dest: Path, imgsz: int) -> dict[int, str]:
+    """Export a YOLO segmentation .pt to ONNX at `dest`; returns its class names."""
+    from ultralytics import YOLO
+
+    with tempfile.TemporaryDirectory() as tmp:
+        local = Path(tmp) / weights.name
+        shutil.copy(weights, local)
+        model = YOLO(str(local))
+        onnx_path = Path(model.export(format="onnx", imgsz=imgsz, opset=17, simplify=False))
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(onnx_path, dest)
+        return {int(i): str(n) for i, n in model.names.items()}
 
 
 def find_weights(run_id: str, dirs: list[Path]) -> Path:
@@ -180,7 +218,11 @@ def main(argv: list[str] | None = None) -> int:
             name: {"run_id": r["run_id"], "seed": r["seed"], VAL: r[VAL], TEST: r[TEST]}
             for name, r in runs.items()
         },
-        "detect": {"conf": float(get(cfg, "detect.conf")), "imgsz": int(get(cfg, "detect.imgsz"))},
+        "detect": {
+            "conf": float(get(cfg, "detect.conf")),
+            "iou": float(get(cfg, "detect.iou")),
+            "imgsz": int(get(cfg, "detect.imgsz")),
+        },
         "links": {
             "github": str(get(cfg, "hub.github_url")),
             "lora": f"https://huggingface.co/{get(cfg, 'hub.lora_repo_id')}",
@@ -194,19 +236,36 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         return 0
 
-    (out / "models").mkdir(parents=True, exist_ok=True)
+    imgsz = int(get(cfg, "detect.imgsz"))
     for name, r in runs.items():
-        shutil.copy(find_weights(r["run_id"], weight_dirs), out / "models" / f"{name}.pt")
+        names = export_onnx(
+            find_weights(r["run_id"], weight_dirs), out / "models" / f"{name}.onnx", imgsz
+        )
+    info["classes"] = [names[i] for i in sorted(names)]
     (out / "examples").mkdir(parents=True, exist_ok=True)
+    example_files = []
     for rel in examples:
         img = cv2.imread(str(cat_root / rel))
         name = rel.replace("test/", "").replace("/", "_").replace(".png", ".jpg")
         cv2.imwrite(str(out / "examples" / name), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
-    (out / "gallery.json").write_text(json.dumps(gallery, indent=1) + "\n")
+        example_files.append(f"examples/{name}")
     shutil.copytree(res / "plots", out / "results" / "plots", dirs_exist_ok=True)
     shutil.copytree(res / "grids", out / "results" / "grids", dirs_exist_ok=True)
-    shutil.copy(res / "report.md", out / "results" / "report.md")
-    (out / "info.json").write_text(json.dumps(info, indent=2) + "\n")
+    report = (res / "report.md").read_text()
+    head = re.search(r"\*\*Headline:\*\* (.*)", report)
+    data = {
+        **info,
+        "headline": head.group(1) if head else "",
+        "tables": {
+            key: md_table_html(report_section(report, title))
+            for key, title in get(cfg, "report_sections").items()
+        },
+        "examples": example_files,
+        "gallery": gallery,
+        "plots": sorted(f"results/plots/{p.name}" for p in (res / "plots").glob("*.png")),
+        "grids": sorted(f"results/grids/{p.name}" for p in (res / "grids").glob("*.jpg")),
+    }
+    (out / "data.json").write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     print(f"[demo] wrote {out}")
     return 0
 

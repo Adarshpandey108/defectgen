@@ -85,3 +85,18 @@ def test_lora_files_and_card(tmp_path):
     card = lora_card(rows, "me/repo", "https://github.com/x/y", "base/model")
     assert card.startswith("---\nlicense: cc-by-nc-sa-4.0\nbase_model: base/model")
     assert "| glue | 3 | `k3/glue/final` | 800 | 0.0112 | 36 |" in card
+
+
+def test_report_section_and_md_table_html():
+    from defectgen.demo.build import md_table_html, report_section
+
+    report = "# T\n\n## Main\n\n| a | b |\n|---|---|\n| 1 | <x> |\n\n## Next\n\ntext\n"
+    md = report_section(report, "Main")
+    assert md == "| a | b |\n|---|---|\n| 1 | <x> |"
+    html = md_table_html(md)
+    assert html == (
+        "<table><thead><tr><th>a</th><th>b</th></tr></thead>"
+        "<tbody><tr><td>1</td><td>&lt;x&gt;</td></tr></tbody></table>"
+    )
+    with pytest.raises(ValueError):
+        report_section(report, "Missing")

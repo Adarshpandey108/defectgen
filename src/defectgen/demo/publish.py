@@ -17,7 +17,7 @@ from defectgen.config import get, load_config
 from defectgen.results import read_rows
 
 LORA_FILE = "pytorch_lora_weights.safetensors"
-SPACE_IGNORE = ["__pycache__/*", "*.pyc", ".gradio/*", "flagged/*"]
+SPACE_IGNORE = ["__pycache__/*", "*.pyc", "assets/models/*.pt", ".DS_Store"]
 
 
 def lora_files(lora_root: Path) -> list[Path]:
@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         for f in files:
             print("   ", f)
         return 0
-    if "space" in args.what and not (app_dir / "assets" / "info.json").is_file():
+    if "space" in args.what and not (app_dir / "assets" / "data.json").is_file():
         raise SystemExit("app assets missing: run `make demo-assets` first")
 
     from huggingface_hub import HfApi
@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(f"[publish] https://huggingface.co/{lora_id}")
     if "space" in args.what:
-        api.create_repo(space_id, repo_type="space", space_sdk="gradio", exist_ok=True)
+        api.create_repo(space_id, repo_type="space", space_sdk="static", exist_ok=True)
         api.upload_folder(
             repo_id=space_id,
             repo_type="space",

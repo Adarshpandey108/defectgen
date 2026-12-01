@@ -6,6 +6,7 @@ k: "5"                          # K of the README headline (largest GenAI gain o
 
 detect:
   conf: 0.25                    # confidence threshold for drawn masks
+  iou: 0.5                      # NMS IoU, the Ultralytics predict default (PREDICT_IOU)
   imgsz: 512                    # same as training (configs/detector.yaml)
   examples_per_defect: 1        # test images offered as clickable examples (+ 1 clean)
 
@@ -16,6 +17,12 @@ gallery:
   crop_max_px: 512              #   clamped to [min, max], so small defects stay visible
   crop_zoom: 2.5
   tile_px: 256                  # each panel in the gallery image
+
+report_sections:                # results/report.md sections shown on the page (key: title)
+  main: "Test mask mAP50, mean ± std over seeds 0, 1, 2"
+  grid: "Full Phase 4 grid (val mean · test mean ± std)"
+  per_class: "Test AP50 per defect class (GenAI at its val-chosen amount)"
+  generation: "Phase 3: generation and image quality (vs held-out real defects)"
 
 paths:
   app_dir: app

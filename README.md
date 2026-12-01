@@ -4,6 +4,9 @@
 images, and a leakage-safe experiment measures whether those synthetic images make a defect
 segmentation model better when only 3–10 real defect photos exist per class.**
 
+**[Live demo](https://huggingface.co/spaces/adarsh108/defectgen)** (detection runs in your
+browser) · **[15 LoRA adapters on the Hugging Face Hub](https://huggingface.co/adarsh108/defectgen-leather-lora)**
+
 <!-- report:headline -->
 > **Headline result:** With 5 real defect images per class, adding 100 GenAI synthetic defects per class raised mask mAP50 from 0.653 ± 0.066 to 0.786 ± 0.053 (mean ± std of 3 seeds, real-only test set), on par with copy-paste (0.765 ± 0.015) within seed noise. With 3 real images: 0.600 ± 0.025 → 0.623 ± 0.057, within seed noise; with all real images: 0.742 ± 0.051 → 0.809 ± 0.040, a gain beyond seed noise. Copy-paste stays ahead of GenAI with 3 real and all real images.
 <!-- /report:headline -->
@@ -33,7 +36,7 @@ per type, not even through the LoRA.
 | Detector | YOLO segmentation (Ultralytics) |
 | Image quality | KID (`torchmetrics`) + a real-vs-synthetic classifier test |
 | Baselines | Real-only and copy-paste augmentation |
-| Demo | Gradio on Hugging Face Spaces |
+| Demo | Static Hugging Face Space; detection runs in the browser (ONNX Runtime Web) |
 
 ## How data leakage is prevented
 
