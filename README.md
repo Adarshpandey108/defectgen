@@ -4,9 +4,9 @@
 images, and a leakage-safe experiment measures whether those synthetic images make a defect
 segmentation model better when only 3–10 real defect photos exist per class.**
 
-> **Headline result:** _pending. Filled in from `results/*.csv` after Phase 5, never estimated._
-> Target form: "With only 3 real defect images per class, adding GenAI synthetic defects raised
-> mask mAP50 from X to Y (mean of 3 seeds, real-only test set)."
+<!-- report:headline -->
+> **Headline result:** With 5 real defect images per class, adding 100 GenAI synthetic defects per class raised mask mAP50 from 0.653 ± 0.066 to 0.786 ± 0.053 (mean ± std of 3 seeds, real-only test set), on par with copy-paste (0.765 ± 0.015) within seed noise. With 3 real images: 0.600 ± 0.025 → 0.623 ± 0.057, within seed noise; with all real images: 0.742 ± 0.051 → 0.809 ± 0.040, a gain beyond seed noise. Copy-paste stays ahead of GenAI with 3 real and all real images.
+<!-- /report:headline -->
 
 ## Why
 
@@ -29,7 +29,7 @@ per type, not even through the LoRA.
 
 | Stage | Tooling |
 |---|---|
-| Generator | Stable Diffusion inpainting + LoRA (`diffusers`, `peft`), fast sampling with LCM-LoRA |
+| Generator | Stable Diffusion inpainting + LoRA (`diffusers`, `peft`), 25-step sampling |
 | Detector | YOLO segmentation (Ultralytics) |
 | Image quality | KID (`torchmetrics`) + a real-vs-synthetic classifier test |
 | Baselines | Real-only and copy-paste augmentation |
@@ -55,16 +55,40 @@ tests, not just written down:
 
 ## Results
 
-Test mask mAP50, mean ± std over seeds 0, 1, 2. The GenAI amount (50, 100 or 200 per type) is chosen on val, never on test; "Both" was run
-only for the K where GenAI gained most on val (K = 3), as planned. Full grid: `results/detector.csv`.
-Every run sees the same training budget (1600 images per epoch, up to 30 epochs), so a
-small real-only set is not trained for fewer steps than a large augmented one.
+Test mask mAP50 on **real images only**, mean ± std over seeds 0, 1, 2. The GenAI amount
+(50, 100 or 200 per type) is chosen on val, never on test; "Both" (GenAI + copy-paste) was run
+only for the K where GenAI gained most on val (K = 3), as planned. Every run gets the same
+training budget (1600 images per epoch, up to 30 epochs, early stopping on val).
 
+<!-- report:results -->
 | Real images per type (K) | Real only | + Copy-paste | + GenAI synthetic (best on val) | + Both |
 |---|---|---|---|---|
 | 3 | 0.600 ± 0.025 | 0.743 ± 0.035 | 0.623 ± 0.057 (50/type) | 0.743 ± 0.040 (50/type) |
 | 5 | 0.653 ± 0.066 | 0.765 ± 0.015 | 0.786 ± 0.053 (100/type) | not run |
 | All (8–10) | 0.742 ± 0.051 | 0.923 ± 0.018 | 0.809 ± 0.040 (100/type) | not run |
+<!-- /report:results -->
+
+![Test mask mAP50 vs number of GenAI images per type, one line per K](results/plots/map_vs_synthetic.png)
+
+![Test AP50 per defect class: real only, copy-paste, GenAI](results/plots/per_class_ap.png)
+
+**What this means**
+
+- GenAI synthetic defects clearly help when only a few real defects exist, as long as there are
+  at least 5 per class: the gain over real-only is larger than the seed spread at K = 5 and
+  K = all.
+- With 3 real defects per class the generator is too weak (faint folds, speckled cuts) and the
+  gain is within noise.
+- Simple copy-paste of the same real defects is a strong baseline: GenAI matches it at K = 5,
+  and copy-paste stays well ahead when all real defects are used. Mixing both at K = 3 gave no
+  extra gain.
+- Val has only 3 defects per class, so the val-chosen amount is often not the best on test
+  (for example, 200/type was worst on val but best on test at K = all). The rule "choose on
+  val" was kept anyway; picking on test would leak.
+
+Full tables (whole grid, per-class AP, accept rates, KID and real-vs-fake accuracy):
+[`results/report.md`](results/report.md). Sample grids per type and K: [`results/grids/`](results/grids/).
+Regenerate everything from the CSVs with `make report`.
 
 ## Project status
 
@@ -75,7 +99,7 @@ small real-only set is not trained for fewer steps than a large augmented one.
 | 2 · Inpainting LoRA per defect type × K | ✅ done: 15 adapters trained (~36 min each, 3.1 GB peak GPU), see `results/lora.csv` |
 | 3 · Synthetic generation, label refinement, KID / real-vs-fake | ✅ done: 200 accepted images per type per K (fold pass rate 34% at K=3 → 93% at K=all); `results/quality.csv`, sample grids in `results/grids/` |
 | 4 · 36-run detector sweep | ✅ done: 27 GenAI runs + 9 real-only (from Phase 1) + 3 GenAI & copy-paste; choices on val (`results/selection.json`) |
-| 5 · Results report | ⬜ |
+| 5 · Results report | ✅ done: `make report` rebuilds `results/report.md`, plots and the README results from the CSVs |
 | 6 · Hugging Face Space demo | ⬜ |
 | 7 · Bonus: VLM defect captions | ⬜ |
 
