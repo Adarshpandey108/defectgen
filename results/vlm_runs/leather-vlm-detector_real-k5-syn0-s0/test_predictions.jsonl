@@ -1,0 +1,51 @@
+{"image": "test/color/004.png", "truth": "Color defect, medium size, near the bottom. Severity: medium.", "pred": "Color defect, medium size, near the bottom. Severity: medium."}
+{"image": "test/color/009.png", "truth": "Color defect, medium size, near the bottom. Severity: medium.", "pred": "Color defect, medium size, near the bottom. Severity: medium."}
+{"image": "test/color/011.png", "truth": "Color defect, small size, near the bottom-left. Severity: low.", "pred": "Color defect, medium size, near the bottom-left. Severity: medium."}
+{"image": "test/color/015.png", "truth": "Color defect, large size, near the centre. Severity: high.", "pred": "Color defect, large size, near the left. Severity: high."}
+{"image": "test/color/017.png", "truth": "Color defect, large size, near the right. Severity: high.", "pred": "Color defect, large size, near the right. Severity: high."}
+{"image": "test/color/018.png", "truth": "Color defect, small size, near the bottom-right. Severity: low.", "pred": "Color defect, small size, near the bottom-right. Severity: low."}
+{"image": "test/cut/004.png", "truth": "Cut defect, large size, near the centre. Severity: high.", "pred": "Cut defect, large size, near the centre. Severity: high."}
+{"image": "test/cut/006.png", "truth": "Cut defect, medium size, near the centre. Severity: medium.", "pred": "Cut defect, medium size, near the centre. Severity: medium."}
+{"image": "test/cut/008.png", "truth": "Cut defect, medium size, near the centre. Severity: medium.", "pred": "Cut defect, medium size, near the centre. Severity: medium."}
+{"image": "test/cut/009.png", "truth": "Cut defect, small size, near the centre. Severity: low.", "pred": "Cut defect, medium size, near the centre. Severity: medium."}
+{"image": "test/cut/012.png", "truth": "Cut defect, medium size, near the top. Severity: medium.", "pred": "Cut defect, medium size, near the top. Severity: medium."}
+{"image": "test/cut/015.png", "truth": "Cut defect, medium size, near the centre. Severity: medium.", "pred": "No defect."}
+{"image": "test/fold/000.png", "truth": "Fold defect, large size, near the top. Severity: high.", "pred": "Fold defect, large size, near the top. Severity: high."}
+{"image": "test/fold/002.png", "truth": "Fold defect, large size, near the right. Severity: high.", "pred": "Fold defect, medium size, near the right. Severity: medium."}
+{"image": "test/fold/004.png", "truth": "Fold defect, large size, near the bottom. Severity: high.", "pred": "Fold defect, large size, near the bottom. Severity: high."}
+{"image": "test/fold/009.png", "truth": "Fold defect, large size, near the right. Severity: high.", "pred": "No defect."}
+{"image": "test/fold/010.png", "truth": "Fold defect, large size, near the bottom-right. Severity: high.", "pred": "Fold defect, large size, near the bottom-right. Severity: high."}
+{"image": "test/fold/015.png", "truth": "Fold defect, large size, near the right. Severity: high.", "pred": "No defect."}
+{"image": "test/glue/011.png", "truth": "Glue defect, small size, near the top. Severity: low.", "pred": "Glue defect, small size, near the top. Severity: low."}
+{"image": "test/glue/012.png", "truth": "Glue defect, medium size, near the centre. Severity: medium.", "pred": "Glue defect, medium size, near the centre. Severity: medium."}
+{"image": "test/glue/013.png", "truth": "Glue defect, large size, near the bottom-left. Severity: high.", "pred": "Glue defect, large size, near the bottom-left. Severity: high."}
+{"image": "test/glue/015.png", "truth": "Glue defect, medium size, near the centre. Severity: medium.", "pred": "Glue defect, medium size, near the centre. Severity: medium."}
+{"image": "test/glue/017.png", "truth": "Glue defect, large size, near the right. Severity: high.", "pred": "Glue defect, large size, near the right. Severity: high."}
+{"image": "test/glue/018.png", "truth": "Glue defect, medium size, near the top-right. Severity: medium.", "pred": "Glue defect, medium size, near the top-right. Severity: medium."}
+{"image": "test/good/000.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/002.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/007.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/008.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/009.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/010.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/012.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/013.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/014.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/016.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/017.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/018.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/020.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/021.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/023.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/024.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/025.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/027.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/029.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/030.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/good/031.png", "truth": "No defect.", "pred": "No defect."}
+{"image": "test/poke/001.png", "truth": "Poke defect, medium size, near the top. Severity: medium.", "pred": "Cut defect, small size, near the top. Severity: low."}
+{"image": "test/poke/007.png", "truth": "Poke defect, small size, near the centre. Severity: low.", "pred": "Poke defect, small size, near the centre. Severity: low."}
+{"image": "test/poke/008.png", "truth": "Poke defect, small size, near the bottom-right. Severity: low.", "pred": "Poke defect, small size, near the bottom-right. Severity: low."}
+{"image": "test/poke/009.png", "truth": "Poke defect, medium size, near the centre. Severity: medium.", "pred": "Poke defect, medium size, near the centre. Severity: medium."}
+{"image": "test/poke/010.png", "truth": "Poke defect, small size, near the top-right. Severity: low.", "pred": "No defect."}
+{"image": "test/poke/013.png", "truth": "Poke defect, small size, near the top. Severity: low.", "pred": "Poke defect, medium size, near the top. Severity: medium."}

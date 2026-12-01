@@ -1,0 +1,41 @@
+# Phase 7 (bonus): defect captions with a small vision-language model (Florence-2-base).
+# Captions are made automatically from masks:
+#   "Glue defect, medium size, near the centre. Severity: medium."   /   "No defect."
+# Size is relative (share of image area): the images have no physical scale.
+model: florence-community/Florence-2-base   # native transformers checkpoint
+prompt: "Describe the defect."
+
+# Same real defects as the demo detector (configs/demo.yaml): K = 5 per type.
+k: "5"
+n_synthetic: 100              # GenAI images per type (the val-chosen amount for K = 5)
+n_clean_train: 50             # train/good images captioned "No defect."
+methods: [real, synthetic]    # real = K real defects + clean; synthetic = also the GenAI images
+
+captions:
+  grid: 3                     # 3 x 3 location grid (top-left ... centre ... bottom-right)
+  size_cuts: [0.333, 0.667]   # small/medium/large = tertiles of the K train masks' area share
+  severity: {small: low, medium: medium, large: high}
+
+train:
+  seeds: [0, 1, 2]
+  epochs: 10
+  epoch_images: 600           # every run sees the same number of images per epoch (resampled)
+  batch: 8
+  lr: 1.0e-5
+  weight_decay: 0.01
+  amp: true                   # fp16 autocast on T4
+  num_beams: 3
+  max_new_tokens: 40
+  select_metric: val_score    # (type accuracy + location accuracy) / 2 on val, picks the epoch
+
+dry_run:
+  epochs: 1
+  n_synthetic: 2
+  epoch_images: 4
+  batch: 2
+  eval_images: 4
+
+paths:
+  results_csv: results/vlm.csv
+  dry_run_csv: results/dryrun_vlm.csv
+  examples_json: results/vlm_examples.json   # captions of the demo's example images

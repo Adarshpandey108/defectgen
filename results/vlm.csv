@@ -1,0 +1,7 @@
+run_id,seed,category,method,k,n_synthetic,n_train_unique,epoch_images,epochs,best_epoch,val_type_acc,val_loc_acc,test_type_acc,test_defect_acc,test_loc_acc,test_size_acc,test_exact_acc,n_test,train_minutes,model,timestamp
+leather-vlm-detector_real-k5-syn0-s0,0,leather,detector_real,5,0,25,,,3,,,0.902,0.9216,0.8,0.7,0.8039,51,,leather-real-k5-cp0-syn0-s0,2026-12-01T09:36:12.443079+00:00
+leather-vlm-detector_real-k5-syn0-s1,1,leather,detector_real,5,0,25,,,6,,,0.9216,0.9412,0.8,0.7333,0.8039,51,,leather-real-k5-cp0-syn0-s1,2026-12-01T09:36:14.586702+00:00
+leather-vlm-detector_real-k5-syn0-s2,2,leather,detector_real,5,0,25,,,8,,,0.902,1.0,0.7667,0.7333,0.8039,51,,leather-real-k5-cp0-syn0-s2,2026-12-01T09:36:16.792098+00:00
+leather-vlm-detector_synthetic-k5-syn100-s0,0,leather,detector_synthetic,5,100,525,,,21,,,0.8824,1.0,0.7667,0.7,0.8039,51,,leather-synthetic-k5-cp0-syn100-s0,2026-12-01T09:36:18.957498+00:00
+leather-vlm-detector_synthetic-k5-syn100-s1,1,leather,detector_synthetic,5,100,525,,,26,,,0.902,0.9804,0.8,0.7667,0.8431,51,,leather-synthetic-k5-cp0-syn100-s1,2026-12-01T09:36:21.143036+00:00
+leather-vlm-detector_synthetic-k5-syn100-s2,2,leather,detector_synthetic,5,100,525,,,22,,,0.9216,1.0,0.7667,0.7333,0.8039,51,,leather-synthetic-k5-cp0-syn100-s2,2026-12-01T09:36:23.290813+00:00
