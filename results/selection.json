@@ -1,0 +1,25 @@
+{
+  "metric": "val_mask_map50",
+  "per_k": {
+    "3": {
+      "n_synthetic": 50,
+      "val_synthetic": 0.5831333333333334,
+      "val_real": 0.5083833333333333,
+      "gain": 0.0747500000000001
+    },
+    "5": {
+      "n_synthetic": 100,
+      "val_synthetic": 0.6259566666666666,
+      "val_real": 0.65501,
+      "gain": -0.029053333333333375
+    },
+    "all": {
+      "n_synthetic": 100,
+      "val_synthetic": 0.7292533333333333,
+      "val_real": 0.71074,
+      "gain": 0.01851333333333327
+    }
+  },
+  "best_k": "3",
+  "n_synthetic": 50
+}

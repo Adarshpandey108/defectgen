@@ -55,15 +55,16 @@ tests, not just written down:
 
 ## Results
 
-Test mask mAP50, mean ± std over seeds 0, 1, 2. GenAI columns are filled in Phase 4.
+Test mask mAP50, mean ± std over seeds 0, 1, 2. The GenAI amount (50, 100 or 200 per type) is chosen on val, never on test; "Both" was run
+only for the K where GenAI gained most on val (K = 3), as planned. Full grid: `results/detector.csv`.
 Every run sees the same training budget (1600 images per epoch, up to 30 epochs), so a
 small real-only set is not trained for fewer steps than a large augmented one.
 
 | Real images per type (K) | Real only | + Copy-paste | + GenAI synthetic (best on val) | + Both |
 |---|---|---|---|---|
-| 3 | 0.600 ± 0.025 | 0.743 ± 0.035 | | |
-| 5 | 0.653 ± 0.066 | 0.765 ± 0.015 | | |
-| All (8–10) | 0.742 ± 0.051 | 0.923 ± 0.018 | | |
+| 3 | 0.600 ± 0.025 | 0.743 ± 0.035 | 0.623 ± 0.057 (50/type) | 0.743 ± 0.040 (50/type) |
+| 5 | 0.653 ± 0.066 | 0.765 ± 0.015 | 0.786 ± 0.053 (100/type) | not run |
+| All (8–10) | 0.742 ± 0.051 | 0.923 ± 0.018 | 0.809 ± 0.040 (100/type) | not run |
 
 ## Project status
 
@@ -73,7 +74,7 @@ small real-only set is not trained for fewer steps than a large augmented one.
 | 1 · Data, splits, YOLO labels, real-only + copy-paste baselines | ✅ done: 18 runs, equal training budget, see `results/baseline.csv` |
 | 2 · Inpainting LoRA per defect type × K | ✅ done: 15 adapters trained (~36 min each, 3.1 GB peak GPU), see `results/lora.csv` |
 | 3 · Synthetic generation, label refinement, KID / real-vs-fake | ✅ done: 200 accepted images per type per K (fold pass rate 34% at K=3 → 93% at K=all); `results/quality.csv`, sample grids in `results/grids/` |
-| 4 · 36-run detector sweep | ⬜ |
+| 4 · 36-run detector sweep | ✅ done: 27 GenAI runs + 9 real-only (from Phase 1) + 3 GenAI & copy-paste; choices on val (`results/selection.json`) |
 | 5 · Results report | ⬜ |
 | 6 · Hugging Face Space demo | ⬜ |
 | 7 · Bonus: VLM defect captions | ⬜ |
