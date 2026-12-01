@@ -30,6 +30,7 @@ gen = [
   "torchmetrics[image]>=1.4",
 ]
 report = ["pandas>=2.1", "matplotlib>=3.8"]
+demo = ["gradio==6.32.0", "ultralytics>=8.3", "huggingface_hub>=0.30"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

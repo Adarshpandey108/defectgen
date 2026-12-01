@@ -14,6 +14,7 @@ data/*
 !data/.gitkeep
 
 # Large artifacts (live on Google Drive / Hugging Face Hub)
+app/assets/
 runs/
 outputs/
 *.pt

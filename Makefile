@@ -1,7 +1,7 @@
 # Uses .venv if present, otherwise the active python (e.g. on Colab).
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 
-.PHONY: venv setup setup-detect test lint format download splits baseline-dry-run report clean
+.PHONY: venv setup setup-detect test lint format download splits baseline-dry-run report demo-assets demo publish clean
 
 venv:
 	python3 -m venv .venv
@@ -35,6 +35,15 @@ baseline-dry-run:
 
 report:
 	$(PYTHON) -m defectgen.eval.report
+
+demo-assets:
+	$(PYTHON) -m defectgen.demo.build
+
+demo: demo-assets
+	cd app && ../$(PYTHON) app.py
+
+publish: demo-assets
+	$(PYTHON) -m defectgen.demo.publish
 
 clean:
 	rm -rf .pytest_cache .ruff_cache build *.egg-info src/*.egg-info

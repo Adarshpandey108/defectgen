@@ -1,0 +1,32 @@
+# Hugging Face Space demo + LoRA upload (Phase 6).
+# The demo compares two detectors trained on the same K real defects per type:
+#   real only  vs  real + GenAI synthetic (amount chosen on val, results/selection.json)
+# For each, the seed with the best VAL mask mAP50 is shown (test is never used to choose).
+k: "5"                          # K of the README headline (largest GenAI gain over real-only)
+
+detect:
+  conf: 0.25                    # confidence threshold for drawn masks
+  imgsz: 512                    # same as training (configs/detector.yaml)
+  examples_per_defect: 1        # test images offered as clickable examples (+ 1 clean)
+
+gallery:
+  k_values: ["3", "all"]        # show the weakest and the strongest generator
+  per_unit: 3                   # examples per (defect, K)
+  crop_min_px: 160              # native crop around the defect: zoom x its size,
+  crop_max_px: 512              #   clamped to [min, max], so small defects stay visible
+  crop_zoom: 2.5
+  tile_px: 256                  # each panel in the gallery image
+
+paths:
+  app_dir: app
+  assets_dir: app/assets        # built by `make demo-assets`, uploaded with the Space, not in git
+  synthetic_dir: outputs/kaggle_gen_demo/synthetic   # a few accepted samples per unit
+  weights_dirs:                 # where the Kaggle sweeps saved best weights (<run_id>.pt)
+    - outputs/kaggle_det_v1/weights/detector
+    - outputs/kaggle_det_p4/weights/detector
+  lora_root: outputs/kaggle_v5/lora
+
+hub:
+  space_id: adarsh108/defectgen
+  lora_repo_id: adarsh108/defectgen-leather-lora
+  github_url: https://github.com/Adarshpandey108/defectgen
