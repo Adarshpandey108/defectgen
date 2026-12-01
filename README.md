@@ -103,7 +103,7 @@ Regenerate everything from the CSVs with `make report`.
 | 3 · Synthetic generation, label refinement, KID / real-vs-fake | ✅ done: 200 accepted images per type per K (fold pass rate 34% at K=3 → 93% at K=all); `results/quality.csv`, sample grids in `results/grids/` |
 | 4 · 36-run detector sweep | ✅ done: 27 GenAI runs + 9 real-only (from Phase 1) + 3 GenAI & copy-paste; choices on val (`results/selection.json`) |
 | 5 · Results report | ✅ done: `make report` rebuilds `results/report.md`, plots and the README results from the CSVs |
-| 6 · Hugging Face Space demo | ⬜ |
+| 6 · Hugging Face Space demo | ✅ done: [live demo](https://huggingface.co/spaces/adarsh108/defectgen), detection in the browser (ONNX); [LoRAs on the Hub](https://huggingface.co/adarsh108/defectgen-leather-lora) |
 | 7 · Bonus: VLM defect captions | ⬜ |
 
 ## Quickstart

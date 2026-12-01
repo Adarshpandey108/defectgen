@@ -94,6 +94,9 @@ async function loadSessions() {
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    // Hub serves large files from a CDN on another origin (CORS: *); ask for them anonymously so
+    // the canvas stays readable (otherwise getImageData fails on a "tainted" canvas).
+    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("could not read that image"));
     img.src = src;
