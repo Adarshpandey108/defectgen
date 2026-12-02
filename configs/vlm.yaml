@@ -20,7 +20,9 @@ train:
   seeds: [0, 1, 2]
   epochs: 10
   epoch_images: 600           # every run sees the same number of images per epoch (resampled)
-  batch: 8
+  batch: 8                    # images per optimizer step (and per captioning batch)
+  micro_batch: 4              # images per forward pass; batch / micro_batch gradient-accumulation steps
+  freeze_vision: true         # train projector + language model only: 8 images/step OOM'd a 15 GB T4
   lr: 1.0e-5
   weight_decay: 0.01
   amp: true                   # fp16 autocast on T4
@@ -31,8 +33,8 @@ train:
 dry_run:
   epochs: 1
   n_synthetic: 2
-  epoch_images: 4
-  batch: 2
+  epoch_images: 8             # one full-size step, so the smoke run catches GPU OOM
+  batch: 8
   eval_images: 4
 
 paths:

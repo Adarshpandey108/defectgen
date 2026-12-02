@@ -70,22 +70,49 @@ def score(
     return accuracy(preds, [i.caption for i in items]), preds
 
 
+def accum_steps(batch: int, micro_batch: int) -> int:
+    """Gradient-accumulation steps so each optimizer step still sees `batch` images."""
+    if batch < 1 or micro_batch < 1:
+        raise ValueError(f"batch and micro_batch must be >= 1, got {batch}, {micro_batch}")
+    return max(1, -(-batch // micro_batch))
+
+
+def freeze_vision(model: Any) -> int:
+    """Freeze the image encoder; returns how many parameters stay trainable."""
+    for p in model.model.vision_tower.parameters():
+        p.requires_grad_(False)
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+
 def train_step(
-    model: Any, proc: Any, batch: list[Item], prompt: str, device: Any, scaler: Any, amp: bool
+    model: Any,
+    proc: Any,
+    batch: list[Item],
+    prompt: str,
+    device: Any,
+    scaler: Any,
+    amp: bool,
+    micro_batch: int,
 ) -> float:
+    """Forward/backward over `batch` in chunks of `micro_batch`; returns the mean loss."""
     import torch
 
-    imgs = load_images([i.image for i in batch])
-    inp = proc(text=[prompt] * len(batch), images=imgs, return_tensors="pt").to(device)
-    tok = proc.tokenizer([i.caption for i in batch], return_tensors="pt", padding=True)
-    labels = tok.input_ids.to(device)
-    labels[labels == proc.tokenizer.pad_token_id] = -100
-    with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
-        loss = model(
-            input_ids=inp["input_ids"], pixel_values=inp["pixel_values"], labels=labels
-        ).loss
-    scaler.scale(loss).backward()
-    return float(loss.detach())
+    chunks = [batch[i : i + micro_batch] for i in range(0, len(batch), micro_batch)]
+    total = 0.0
+    for chunk in chunks:
+        imgs = load_images([i.image for i in chunk])
+        inp = proc(text=[prompt] * len(chunk), images=imgs, return_tensors="pt").to(device)
+        tok = proc.tokenizer([i.caption for i in chunk], return_tensors="pt", padding=True)
+        labels = tok.input_ids.to(device)
+        labels[labels == proc.tokenizer.pad_token_id] = -100
+        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
+            loss = model(
+                input_ids=inp["input_ids"], pixel_values=inp["pixel_values"], labels=labels
+            ).loss
+        weight = len(chunk) / len(batch)
+        scaler.scale(loss * weight).backward()
+        total += float(loss.detach()) * weight
+    return total
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -158,8 +185,12 @@ def main(argv: list[str] | None = None) -> int:
     model = Florence2ForConditionalGeneration.from_pretrained(
         str(get(cfg, "model")), dtype=torch.float32
     ).to(device)
+    micro_batch = min(int(get(cfg, "train.micro_batch")), batch)
+    if bool(get(cfg, "train.freeze_vision")):
+        print(f"[vlm] vision encoder frozen; {freeze_vision(model) / 1e6:.1f}M params train")
+    print(f"[vlm] {batch} images/step = {accum_steps(batch, micro_batch)} x {micro_batch}")
     opt = torch.optim.AdamW(
-        model.parameters(),
+        [p for p in model.parameters() if p.requires_grad],
         lr=float(get(cfg, "train.lr")),
         weight_decay=float(get(cfg, "train.weight_decay")),
     )
@@ -174,7 +205,9 @@ def main(argv: list[str] | None = None) -> int:
         for i in range(0, len(order), batch):
             opt.zero_grad(set_to_none=True)
             losses.append(
-                train_step(model, proc, order[i : i + batch], prompt, device, scaler, amp)
+                train_step(
+                    model, proc, order[i : i + batch], prompt, device, scaler, amp, micro_batch
+                )
             )
             scaler.step(opt)
             scaler.update()

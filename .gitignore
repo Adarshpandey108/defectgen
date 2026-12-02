@@ -24,6 +24,7 @@ outputs/
 
 # Results: CSVs and plots are committed; dry-run output is not
 results/dryrun*.csv
+results/vlm_runs/dryrun-*/
 results/*.lock
 
 # OS / editor

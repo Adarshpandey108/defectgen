@@ -116,3 +116,14 @@ def test_synthetic_items_checks_k_and_count(tmp_path):
         synthetic_items(tmp_path, "3", ["glue"], 2, P)
     with pytest.raises(FileNotFoundError):
         synthetic_items(tmp_path, "5", ["glue"], 3, P)
+
+
+def test_accum_steps_keeps_images_per_step():
+    from defectgen.vlm.finetune import accum_steps
+
+    assert accum_steps(8, 4) == 2
+    assert accum_steps(8, 8) == 1
+    assert accum_steps(8, 3) == 3  # 3 + 3 + 2
+    assert accum_steps(2, 4) == 1
+    with pytest.raises(ValueError):
+        accum_steps(8, 0)
