@@ -142,6 +142,7 @@ def test_main_writes_report_plots_and_readme(tmp_path):
     readme.write_text(
         "<!-- report:headline -->\n<!-- /report:headline -->\n"
         "<!-- report:results -->\n<!-- /report:results -->\n"
+        "<!-- report:vlm -->\n<!-- /report:vlm -->\n"
     )
     args = ["--results-dir", str(tmp_path), "--readme", str(readme)]
     main([*args, "--dry-run"])
@@ -150,4 +151,35 @@ def test_main_writes_report_plots_and_readme(tmp_path):
     assert (tmp_path / "plots" / "map_vs_synthetic.png").stat().st_size > 0
     assert (tmp_path / "plots" / "per_class_ap.png").stat().st_size > 0
     assert "With 5 real defect images" in readme.read_text()
+    assert "Caption results are not complete yet." in readme.read_text()  # no vlm.csv here
     assert "| fold | 200 / 250 (80%)" in (tmp_path / "report.md").read_text()
+
+
+def _vlm_row(method, seed, type_acc, loc, size, exact, n_syn=0):
+    return {
+        "method": method,
+        "k": "5",
+        "n_synthetic": str(n_syn),
+        "seed": str(seed),
+        "test_type_acc": str(type_acc),
+        "test_loc_acc": str(loc),
+        "test_size_acc": str(size),
+        "test_exact_acc": str(exact),
+    }
+
+
+def test_vlm_stats_table_and_headline():
+    from defectgen.eval.report import vlm_headline, vlm_markdown, vlm_stats
+
+    rows = [_vlm_row("real", s, 0.90, 0.40 + s / 100, 0.50, 0.55) for s in range(3)]
+    rows += [_vlm_row("synthetic", s, 0.90, 0.80 + s / 100, 0.50, 0.75, 100) for s in range(3)]
+    stats = vlm_stats(rows, "5")
+    assert set(stats) == {"real", "synthetic"}  # methods never run are left out
+    assert stats["synthetic"]["test_loc_acc"].mean == pytest.approx(0.81)
+    md = vlm_markdown(stats)
+    assert md.splitlines()[0] == "| Captioner | Type | Location | Size | Whole caption |"
+    assert len(md.splitlines()) == 4
+    head = vlm_headline(stats)
+    assert "location 0.41 → 0.81 (better)" in head
+    assert "type 0.90 → 0.90 (within seed noise)" in head
+    assert vlm_headline({}) == "Caption results are not complete yet."

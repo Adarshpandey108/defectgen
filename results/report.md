@@ -52,6 +52,17 @@
 | All (8–10) | glue | 200 / 232 (86%) | 0.044 · 0.019 | 0.84 · 0.70 |
 | All (8–10) | poke | 200 / 216 (93%) | 0.063 · 0.035 | 0.94 · 0.92 |
 
+## Phase 7: defect captions on real test images (accuracy, mean ± std over seeds)
+
+Adding the GenAI images to the fine-tuned captioner: type 0.90 → 0.93 (better); location 0.47 → 0.78 (better); size 0.53 → 0.71 (better); whole caption 0.58 → 0.77 (better).
+
+| Captioner | Type | Location | Size | Whole caption |
+|---|---|---|---|---|
+| Fine-tuned VLM, real only | 0.895 ± 0.030 | 0.467 ± 0.033 | 0.533 ± 0.033 | 0.575 ± 0.030 |
+| Fine-tuned VLM, + GenAI | 0.935 ± 0.030 | 0.778 ± 0.069 | 0.711 ± 0.051 | 0.771 ± 0.023 |
+| Detector masks → rule caption, real only | 0.909 ± 0.011 | 0.789 ± 0.019 | 0.722 ± 0.019 | 0.804 ± 0.000 |
+| Detector masks → rule caption, + GenAI | 0.902 ± 0.020 | 0.778 ± 0.019 | 0.733 ± 0.033 | 0.817 ± 0.023 |
+
 ![mAP vs synthetic](plots/map_vs_synthetic.png)
 
 ![per class](plots/per_class_ap.png)

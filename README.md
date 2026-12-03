@@ -93,6 +93,33 @@ Full tables (whole grid, per-class AP, accept rates, KID and real-vs-fake accura
 [`results/report.md`](results/report.md). Sample grids per type and K: [`results/grids/`](results/grids/).
 Regenerate everything from the CSVs with `make report`.
 
+### Defect captions (Phase 7)
+
+Each test image gets a one-line caption such as *"Glue defect, small size, near the top-left.
+Severity: low."* (or *"No defect."*). Ground-truth captions are made from the masks: type from
+the folder, location on a 3 × 3 grid, size from the area-share tertiles of the K = 5 train
+masks. Two captioners are compared, each trained with K = 5 real defects per type, with and
+without the 100/type GenAI images: a small open vision-language model fine-tuned to write the
+caption, and fixed rules applied to the YOLO segmentation detector's predicted mask. Accuracy
+on the 51 real test images, mean ± std over seeds 0, 1, 2:
+
+<!-- report:vlm -->
+Adding the GenAI images to the fine-tuned captioner: type 0.90 → 0.93 (better); location 0.47 → 0.78 (better); size 0.53 → 0.71 (better); whole caption 0.58 → 0.77 (better).
+
+| Captioner | Type | Location | Size | Whole caption |
+|---|---|---|---|---|
+| Fine-tuned VLM, real only | 0.895 ± 0.030 | 0.467 ± 0.033 | 0.533 ± 0.033 | 0.575 ± 0.030 |
+| Fine-tuned VLM, + GenAI | 0.935 ± 0.030 | 0.778 ± 0.069 | 0.711 ± 0.051 | 0.771 ± 0.023 |
+| Detector masks → rule caption, real only | 0.909 ± 0.011 | 0.789 ± 0.019 | 0.722 ± 0.019 | 0.804 ± 0.000 |
+| Detector masks → rule caption, + GenAI | 0.902 ± 0.020 | 0.778 ± 0.019 | 0.733 ± 0.033 | 0.817 ± 0.023 |
+<!-- /report:vlm -->
+
+- GenAI images help the fine-tuned VLM a lot, mostly on *where* and *how big*: location
+  accuracy goes from 0.47 to 0.78 and whole-caption accuracy from 0.58 to 0.77.
+- Rule captions from the detector's mask are just as good (whole caption about 0.80) and need
+  no extra model. The VLM is the simpler path when no segmentation model exists; the demo shows
+  both.
+
 ## Project status
 
 | Phase | Status |
@@ -104,7 +131,7 @@ Regenerate everything from the CSVs with `make report`.
 | 4 · 36-run detector sweep | ✅ done: 27 GenAI runs + 9 real-only (from Phase 1) + 3 GenAI & copy-paste; choices on val (`results/selection.json`) |
 | 5 · Results report | ✅ done: `make report` rebuilds `results/report.md`, plots and the README results from the CSVs |
 | 6 · Hugging Face Space demo | ✅ done: [live demo](https://huggingface.co/spaces/adarsh108/defectgen), detection in the browser (ONNX); [LoRAs on the Hub](https://huggingface.co/adarsh108/defectgen-leather-lora) |
-| 7 · Bonus: VLM defect captions | ⬜ |
+| 7 · Bonus: VLM defect captions | ✅ done: 6 fine-tuned VLM runs + 6 detector-caption runs, see `results/vlm.csv`; the demo shows both captions |
 
 ## Quickstart
 

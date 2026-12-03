@@ -161,3 +161,76 @@ export function letterboxTensor(rgba, w, h, size) {
   }
   return { tensor: out, lb };
 }
+
+/**
+ * Mask of one detection at the ORIGINAL image size (w x h), like Ultralytics process_mask_native
+ * (retina_masks=True): crop the prototype-resolution logits to the image content, bilinear
+ * upsample (align_corners=False) to w x h, keep pixels inside the box, > 0. Only box pixels are
+ * visited. Returns the indices (y * w + x) of the mask's pixels.
+ */
+export function nativeMaskPixels(det, lb, w, h) {
+  const { logits, mh, mw } = det;
+  const g = Math.min(mh / h, mw / w);
+  const ch = Math.max(Math.round(h * g), 1);
+  const cw = Math.max(Math.round(w * g), 1);
+  const top = Math.round((mh - ch) / 2 - 0.1);
+  const left = Math.round((mw - cw) / 2 - 0.1);
+  const [bx0, by0, bx1, by1] = unletterbox(det.box, lb);
+  const out = [];
+  for (let y = Math.max(0, Math.ceil(by0)); y < Math.min(h, by1); y++) {
+    const sy = Math.min(Math.max((y + 0.5) * (ch / h) - 0.5, 0), ch - 1);
+    const ya = Math.floor(sy);
+    const yb = Math.min(ya + 1, ch - 1);
+    const wy = sy - ya;
+    for (let x = Math.max(0, Math.ceil(bx0)); x < Math.min(w, bx1); x++) {
+      const sx = Math.min(Math.max((x + 0.5) * (cw / w) - 0.5, 0), cw - 1);
+      const xa = Math.floor(sx);
+      const xb = Math.min(xa + 1, cw - 1);
+      const wx = sx - xa;
+      const at = (yy, xx) => logits[(yy + top) * mw + (xx + left)];
+      const v = (at(ya, xa) * (1 - wx) + at(ya, xb) * wx) * (1 - wy) + (at(yb, xa) * (1 - wx) + at(yb, xb) * wx) * wy;
+      if (v > 0) out.push(y * w + x);
+    }
+  }
+  return out;
+}
+
+export const NO_DEFECT = "No defect.";
+const ROWS = ["top", "", "bottom"];
+const COLS = ["left", "", "right"];
+
+/**
+ * Phase 7 rule caption from the detections, like defectgen.vlm.detector_captions:
+ * top-confidence class -> type; union of that class's full-size masks -> size (share of the
+ * image area, cut at the K train masks' tertiles) and location (3 x 3 grid cell of the centre
+ * of mass). w x h is the image size the detector saw; rule = { grid, size_cuts, severity }.
+ */
+export function ruleCaption(dets, lb, w, h, classes, rule) {
+  if (!dets.length) return NO_DEFECT;
+  const top = dets.reduce((a, b) => (b.score > a.score ? b : a)).cls;
+  const union = new Uint8Array(w * h);
+  let n = 0;
+  let sy = 0;
+  let sx = 0;
+  for (const d of dets) {
+    if (d.cls !== top) continue;
+    for (const p of nativeMaskPixels(d, lb, w, h)) {
+      if (union[p]) continue;
+      union[p] = 1;
+      n++;
+      sy += Math.floor(p / w);
+      sx += p % w;
+    }
+  }
+  if (!n) return NO_DEFECT;
+  const share = n / (w * h);
+  const [lo, hi] = rule.size_cuts;
+  const sizeWord = share < lo ? "small" : share < hi ? "medium" : "large";
+  const g = rule.grid;
+  const row = Math.min(Math.floor((sy / n / h) * g), g - 1);
+  const col = Math.min(Math.floor((sx / n / w) * g), g - 1);
+  const loc = [ROWS[row], COLS[col]].filter(Boolean).join("-") || "centre";
+  const name = classes[top];
+  const type = name.charAt(0).toUpperCase() + name.slice(1);
+  return `${type} defect, ${sizeWord} size, near the ${loc}. Severity: ${rule.severity[sizeWord]}.`;
+}

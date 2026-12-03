@@ -100,3 +100,40 @@ def test_report_section_and_md_table_html():
     )
     with pytest.raises(ValueError):
         report_section(report, "Missing")
+
+
+def _vlm(method, seed, val_type, val_loc):
+    return {
+        "run_id": f"v-{method}-{seed}",
+        "method": method,
+        "k": "5",
+        "seed": str(seed),
+        "val_type_acc": str(val_type),
+        "val_loc_acc": str(val_loc),
+    }
+
+
+def test_best_vlm_run_uses_val_and_skips_rule_baselines():
+    from defectgen.demo.build import best_vlm_run
+
+    rows = [_vlm("real", 0, 0.8, 0.6), _vlm("real", 1, 0.9, 0.7), _vlm("real", 2, 0.7, 0.9)]
+    rows.append({**_vlm("detector_real", 0, 0, 0), "val_type_acc": "", "val_loc_acc": ""})
+    assert best_vlm_run(rows, "real", "5")["seed"] == "1"  # seeds 1 and 2 tie at 0.80 -> lowest
+    with pytest.raises(ValueError):
+        best_vlm_run(rows, "synthetic", "5")
+
+
+def test_example_names_and_truths(tmp_path):
+    from defectgen.demo.build import example_name, example_truths
+
+    assert example_name("test/glue/011.png") == "glue_011.jpg"
+    preds = tmp_path / "test_predictions.jsonl"
+    preds.write_text(
+        '{"image": "test/glue/011.png", "truth": "Glue defect, small size, near the top. '
+        'Severity: low.", "pred": "x"}\n{"image": "test/good/000.png", "truth": "No defect.", '
+        '"pred": "x"}\n'
+    )
+    truths = example_truths(preds, ["test/glue/011.png", "test/good/000.png"])
+    assert truths["good_000.jpg"] == "No defect."
+    with pytest.raises(ValueError):
+        example_truths(preds, ["test/cut/001.png"])

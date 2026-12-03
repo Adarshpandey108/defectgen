@@ -5,3 +5,9 @@ leather-vlm-detector_real-k5-syn0-s2,2,leather,detector_real,5,0,25,,,8,,,0.902,
 leather-vlm-detector_synthetic-k5-syn100-s0,0,leather,detector_synthetic,5,100,525,,,21,,,0.8824,1.0,0.7667,0.7,0.8039,51,,leather-synthetic-k5-cp0-syn100-s0,2026-12-01T09:36:18.957498+00:00
 leather-vlm-detector_synthetic-k5-syn100-s1,1,leather,detector_synthetic,5,100,525,,,26,,,0.902,0.9804,0.8,0.7667,0.8431,51,,leather-synthetic-k5-cp0-syn100-s1,2026-12-01T09:36:21.143036+00:00
 leather-vlm-detector_synthetic-k5-syn100-s2,2,leather,detector_synthetic,5,100,525,,,22,,,0.9216,1.0,0.7667,0.7333,0.8039,51,,leather-synthetic-k5-cp0-syn100-s2,2026-12-01T09:36:23.290813+00:00
+leather-vlm-real-k5-syn0-s1,1,leather,real,5,0,75,600,10,6,0.8846,0.6667,0.9216,1.0,0.5,0.5667,0.6078,51,15.69,florence-community/Florence-2-base,2026-12-02T19:51:45.328463+00:00
+leather-vlm-real-k5-syn0-s0,0,leather,real,5,0,75,600,10,2,0.8462,0.6667,0.902,1.0,0.4333,0.5333,0.5686,51,16.4,florence-community/Florence-2-base,2026-12-02T19:52:28.656651+00:00
+leather-vlm-real-k5-syn0-s2,2,leather,real,5,0,75,600,10,4,0.8846,0.6,0.8627,0.9804,0.4667,0.5,0.549,51,15.8,florence-community/Florence-2-base,2026-12-02T20:07:43.976285+00:00
+leather-vlm-synthetic-k5-syn100-s0,0,leather,synthetic,5,100,575,600,10,4,0.8846,0.6,0.902,1.0,0.7,0.6667,0.7451,51,16.79,florence-community/Florence-2-base,2026-12-02T20:10:10.146306+00:00
+leather-vlm-synthetic-k5-syn100-s1,1,leather,synthetic,5,100,575,600,10,9,0.8846,0.6667,0.9412,1.0,0.8333,0.7,0.7843,51,15.23,florence-community/Florence-2-base,2026-12-02T20:23:14.699355+00:00
+leather-vlm-synthetic-k5-syn100-s2,2,leather,synthetic,5,100,575,600,10,7,0.8462,0.6,0.9608,1.0,0.8,0.7667,0.7843,51,15.83,florence-community/Florence-2-base,2026-12-02T20:26:16.764193+00:00

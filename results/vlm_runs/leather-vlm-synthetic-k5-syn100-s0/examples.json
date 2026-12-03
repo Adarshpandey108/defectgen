@@ -1,0 +1,8 @@
+{
+ "color_004.jpg": "Color defect, small size, near the bottom. Severity: low.",
+ "cut_004.jpg": "Cut defect, medium size, near the top. Severity: medium.",
+ "fold_000.jpg": "Poke defect, large size, near the top. Severity: high.",
+ "glue_011.jpg": "Poke defect, small size, near the top. Severity: low.",
+ "good_000.jpg": "No defect.",
+ "poke_001.jpg": "Poke defect, small size, near the top. Severity: low."
+}

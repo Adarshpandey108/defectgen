@@ -51,21 +51,26 @@
           </label>
         </div>
         <p class="status" id="status">Loading the two detectors…</p>
+        <p class="truth" id="truth" hidden></p>
         <div class="pair">
           <figure>
             <figcaption id="cap-real_only"></figcaption>
             <canvas id="out-real_only" width="512" height="512"></canvas>
             <p class="found" id="found-real_only"></p>
+            <dl class="captions" id="captions-real_only"></dl>
           </figure>
           <figure>
             <figcaption id="cap-genai"></figcaption>
             <canvas id="out-genai" width="512" height="512"></canvas>
             <p class="found" id="found-genai"></p>
+            <dl class="captions" id="captions-genai"></dl>
           </figure>
         </div>
         <h3>About these two models</h3>
         <p class="note" id="models-note"></p>
         <div class="table" id="models-table"></div>
+        <h3>About the captions</h3>
+        <p class="note" id="captions-note"></p>
       </section>
 
       <section id="tab-gallery" class="tab" role="tabpanel" hidden>
@@ -97,6 +102,12 @@
           Lower KID and real-vs-fake accuracy closer to 0.5 mean "harder to tell from real".
         </p>
         <div class="table" id="t-generation"></div>
+        <h3>Defect captions on real test images (accuracy, mean ± std over 3 seeds)</h3>
+        <p class="note">
+          A caption is right only if type, size and location all match the one made from the
+          true mask. Same K real defects per type in every row, with and without the GenAI images.
+        </p>
+        <div class="table" id="t-vlm"></div>
         <h3>6 × 6 sample grids</h3>
         <div class="grids" id="grids"></div>
       </section>

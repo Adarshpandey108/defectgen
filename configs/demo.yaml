@@ -23,6 +23,7 @@ report_sections:                # results/report.md sections shown on the page (
   grid: "Full Phase 4 grid (val mean · test mean ± std)"
   per_class: "Test AP50 per defect class (GenAI at its val-chosen amount)"
   generation: "Phase 3: generation and image quality (vs held-out real defects)"
+  vlm: "Phase 7: defect captions on real test images (accuracy, mean ± std over seeds)"
 
 paths:
   app_dir: app
@@ -32,6 +33,7 @@ paths:
     - outputs/kaggle_det_v1/weights/detector
     - outputs/kaggle_det_p4/weights/detector
   lora_root: outputs/kaggle_v5/lora
+  vlm_runs_dir: results/vlm_runs # Phase 7 captions of the examples (examples.json per run)
 
 hub:
   space_id: adarsh108/defectgen

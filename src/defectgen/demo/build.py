@@ -7,7 +7,9 @@ Writes into paths.assets_dir (served as-is by a static Hugging Face Space):
     gallery/*.jpg                              clean | GenAI defect | label, per defect type and K
     results/                                   plots and sample grids
     data.json                                  everything the page shows: picked runs with their
-                                               val/test scores, report tables, file lists
+                                               val/test scores, report tables, file lists, and the
+                                               Phase 7 captions of the examples (fine-tuned VLM,
+                                               best VAL seed each) + the caption rule's parameters
 
 Usage:
     python -m defectgen.demo.build            # or: make demo-assets
@@ -49,6 +51,72 @@ def best_val_run(rows: list[dict[str, str]], method: str, k: str, n_syn: int) ->
     return max(runs, key=lambda r: (float(r[VAL]), -int(r["seed"])))
 
 
+def vlm_val_score(row: dict[str, str]) -> float:
+    """Phase 7 selection metric (configs/vlm.yaml select_metric): (type + location) / 2 on val."""
+    return (float(row["val_type_acc"]) + float(row["val_loc_acc"])) / 2
+
+
+def best_vlm_run(rows: list[dict[str, str]], method: str, k: str) -> dict[str, str]:
+    """The fine-tuned VLM seed with the best val score for (method, K); ties -> lowest seed."""
+    runs = [r for r in rows if r["method"] == method and str(r["k"]) == k and r["val_type_acc"]]
+    if not runs:
+        raise ValueError(f"no fine-tuned VLM runs for method={method}, K={k}")
+    return max(runs, key=lambda r: (vlm_val_score(r), -int(r["seed"])))
+
+
+def example_name(rel: str) -> str:
+    """test/glue/011.png -> glue_011.jpg (the file name the page shows)."""
+    return rel.replace("test/", "").replace("/", "_").replace(".png", ".jpg")
+
+
+def example_truths(predictions: Path, examples: list[str]) -> dict[str, str]:
+    """Ground-truth captions of the example images, from a run's test_predictions.jsonl."""
+    truth = {}
+    for line in predictions.read_text().splitlines():
+        rec = json.loads(line)
+        truth[rec["image"]] = rec["truth"]
+    missing = [rel for rel in examples if rel not in truth]
+    if missing:
+        raise ValueError(f"examples missing from {predictions}: {missing}")
+    return {example_name(rel): truth[rel] for rel in examples}
+
+
+def caption_info(
+    vlm_rows: list[dict[str, str]],
+    runs_dir: Path,
+    examples: list[str],
+    k: str,
+    params: Any,
+) -> dict[str, Any]:
+    """Captions block of data.json: rule parameters, truths, and each picked VLM's captions."""
+    picked = {"real_only": best_vlm_run(vlm_rows, "real", k)}
+    picked["genai"] = best_vlm_run(vlm_rows, "synthetic", k)
+    names = [example_name(rel) for rel in examples]
+    vlm = {}
+    for name, r in picked.items():
+        caps = json.loads((runs_dir / r["run_id"] / "examples.json").read_text())
+        missing = [n for n in names if n not in caps]
+        if missing:
+            raise ValueError(f"{r['run_id']} has no caption for {missing}")
+        vlm[name] = {
+            "run_id": r["run_id"],
+            "seed": r["seed"],
+            "val_score": round(vlm_val_score(r), 4),
+            "test_exact_acc": r["test_exact_acc"],
+            "captions": {n: caps[n] for n in names},
+        }
+    run_dir = runs_dir / picked["genai"]["run_id"]
+    return {
+        "rule": {
+            "grid": params.grid,
+            "size_cuts": list(params.size_cuts),
+            "severity": params.severity,
+        },
+        "truth": example_truths(run_dir / "test_predictions.jsonl", examples),
+        "vlm": vlm,
+    }
+
+
 def report_section(report: str, title: str) -> str:
     """Body of one '## title' section of results/report.md, up to the next heading or image."""
     match = re.search(rf"## {re.escape(title)}\n\n(.*?)(?=\n## |\n!\[|\Z)", report, re.S)
@@ -59,7 +127,7 @@ def report_section(report: str, title: str) -> str:
 
 def md_table_html(md: str) -> str:
     """A Markdown pipe table -> HTML table (text is escaped)."""
-    lines = [ln.strip().strip("|") for ln in md.strip().splitlines() if ln.strip()]
+    lines = [ln.strip().strip("|") for ln in md.strip().splitlines() if ln.strip().startswith("|")]
     if len(lines) < 2:
         raise ValueError("not a table")
     rows = [[html.escape(c.strip()) for c in ln.split("|")] for ln in lines]
@@ -186,6 +254,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--config", default="demo")
     p.add_argument("--data-config", default="data")
     p.add_argument("--detector-config", default="detector")
+    p.add_argument("--vlm-config", default="vlm")
     p.add_argument("--results-dir", type=Path, default=Path("results"))
     p.add_argument("--data-root", type=Path, default=None)
     p.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
@@ -229,6 +298,20 @@ def main(argv: list[str] | None = None) -> int:
         },
     }
     examples = pick_examples(splits, defects, int(get(cfg, "detect.examples_per_defect")))
+    from defectgen.vlm.data import caption_params
+
+    vlm_cfg = load_config(args.vlm_config)
+    if str(get(vlm_cfg, "k")) != k:
+        raise ValueError(f"configs/vlm.yaml K={get(vlm_cfg, 'k')} but the demo shows K={k}")
+    vlm_rows = read_rows(res / Path(get(vlm_cfg, "paths.results_csv")).name)
+    captions = caption_info(
+        vlm_rows,
+        Path(get(cfg, "paths.vlm_runs_dir")),
+        examples,
+        k,
+        caption_params(splits, cat_root, k, vlm_cfg),
+    )
+    info["captions"] = captions
     syn_root = Path(get(cfg, "paths.synthetic_dir"))
     gallery = build_gallery(syn_root, cat_root, defects, cfg, out, args.dry_run)
     print(json.dumps(info, indent=2))
@@ -246,7 +329,7 @@ def main(argv: list[str] | None = None) -> int:
     example_files = []
     for rel in examples:
         img = cv2.imread(str(cat_root / rel))
-        name = rel.replace("test/", "").replace("/", "_").replace(".png", ".jpg")
+        name = example_name(rel)
         cv2.imwrite(str(out / "examples" / name), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
         example_files.append(f"examples/{name}")
     shutil.copytree(res / "plots", out / "results" / "plots", dirs_exist_ok=True)

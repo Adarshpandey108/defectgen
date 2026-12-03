@@ -1,5 +1,5 @@
 // DefectGen static page: loads assets/data.json, runs both detectors with ONNX Runtime Web.
-import { letterboxTensor, maskAt, postprocess } from "./detect.js";
+import { letterboxTensor, maskAt, postprocess, ruleCaption } from "./detect.js";
 
 const ORT_DIST = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 const MODELS = ["real_only", "genai"];
@@ -48,7 +48,16 @@ function renderStatic(d) {
   $("models-table").innerHTML =
     "<table><thead><tr><th>Model</th><th>Run</th><th>Val mask mAP50</th><th>Test mask mAP50</th></tr></thead>" +
     `<tbody>${rows}</tbody></table>`;
-  for (const key of ["main", "per_class", "grid", "generation"]) $(`t-${key}`).innerHTML = d.tables[key];
+  for (const key of ["main", "per_class", "grid", "generation", "vlm"]) $(`t-${key}`).innerHTML = d.tables[key];
+  const v = d.captions.vlm;
+  $("captions-note").textContent =
+    "Two ways to turn a detection into a sentence. The rule caption is computed live in your " +
+    "browser from the detector's mask (type of the most confident defect, its size and where it " +
+    "sits on a 3 × 3 grid), so it works on your own photos too. The fine-tuned VLM is a small " +
+    "vision-language model trained to write the caption from the image alone; it is too large " +
+    "to run here, so its captions are precomputed for the example images. Each VLM is the seed " +
+    `with the best validation score (test whole-caption accuracy ${(+v.real_only.test_exact_acc).toFixed(2)} ` +
+    `without GenAI images, ${(+v.genai.test_exact_acc).toFixed(2)} with them).`;
   $("plots").innerHTML = d.plots
     .map((p) => `<img src="assets/${p}" alt="results plot" loading="lazy" />`)
     .join("");
@@ -72,13 +81,13 @@ function renderStatic(d) {
   $("examples").innerHTML = d.examples
     .map((src) => {
       const label = src.split("/").pop().split("_")[0];
-      return `<button type="button" aria-pressed="false" data-src="assets/${src}"><img src="assets/${src}" alt="test image: ${label}" />${label}</button>`;
+      return `<button type="button" aria-pressed="false" data-src="assets/${src}" data-name="${src.split("/").pop()}"><img src="assets/${src}" alt="test image: ${label}" />${label}</button>`;
     })
     .join("");
   $("examples").querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
       $("examples").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      loadAndDetect(b.dataset.src);
+      loadAndDetect(b.dataset.src, b.dataset.name);
     }),
   );
 }
@@ -115,7 +124,7 @@ function inputTensor(img, size) {
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0, w, h);
   const { tensor, lb } = letterboxTensor(ctx.getImageData(0, 0, w, h).data, w, h, size);
-  return { tensor: new ort.Tensor("float32", tensor, [1, 3, size, size]), lb };
+  return { tensor: new ort.Tensor("float32", tensor, [1, 3, size, size]), lb, w, h };
 }
 
 function hexToRgb(hex) {
@@ -164,7 +173,29 @@ function draw(canvas, img, dets, lb, size, classes) {
   }
 }
 
-async function loadAndDetect(src) {
+function verdict(caption, truth) {
+  if (!truth) return "";
+  return caption === truth
+    ? ' <span class="verdict">✓ matches</span>'
+    : ' <span class="verdict">✗ differs</span>';
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+
+function showCaptions(m, rule, name) {
+  const truth = name ? data.captions.truth[name] : null;
+  const vlm = name ? data.captions.vlm[m].captions[name] : null;
+  let html = `<dt>Rule caption from the detected mask</dt><dd>${escapeHtml(rule)}${verdict(rule, truth)}</dd>`;
+  html += "<dt>Fine-tuned VLM caption</dt>";
+  html += vlm
+    ? `<dd>${escapeHtml(vlm)}${verdict(vlm, truth)}</dd>`
+    : "<dd>Precomputed for the example images only.</dd>";
+  $(`captions-${m}`).innerHTML = html;
+}
+
+async function loadAndDetect(src, name = null) {
   if (busy) return;
   busy = true;
   try {
@@ -172,7 +203,7 @@ async function loadAndDetect(src) {
     const img = await loadImage(src);
     sessions = sessions || (await sessionsPromise);
     const size = data.detect.imgsz;
-    const { tensor, lb } = inputTensor(img, size);
+    const { tensor, lb, w, h } = inputTensor(img, size);
     const times = [];
     for (const m of MODELS) {
       const t0 = performance.now();
@@ -188,7 +219,11 @@ async function loadAndDetect(src) {
       $(`found-${m}`).textContent = dets.length
         ? dets.map((d) => `${data.classes[d.cls]} (${d.score.toFixed(2)})`).join(", ")
         : "No defect found.";
+      showCaptions(m, ruleCaption(dets, lb, w, h, data.classes, data.captions.rule), name);
     }
+    const truth = name ? data.captions.truth[name] : null;
+    $("truth").hidden = !truth;
+    if (truth) $("truth").innerHTML = `<strong>True caption</strong> (from the real mask): ${escapeHtml(truth)}`;
     $("status").textContent = `Done in ${Math.round(times[0] + times[1])} ms on your device.`;
   } catch (err) {
     $("status").textContent = `Error: ${err.message}`;

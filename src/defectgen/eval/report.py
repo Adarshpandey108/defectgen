@@ -5,6 +5,7 @@ Reads only CSVs (nothing is typed in by hand, nothing is estimated):
     results/detector.csv    real-only (copied) + GenAI synthetic + both (Phase 4)
     results/generation.csv  accept rates (Phase 3)
     results/quality.csv     KID + real-vs-fake accuracy (Phase 3)
+    results/vlm.csv         defect-caption accuracy (Phase 7)
 
 The GenAI amount per K is chosen on VAL (eval/select.py); test numbers are only reported.
 A gain counts only if it is larger than both standard deviations (protocol rule).
@@ -323,6 +324,56 @@ def plot_per_class(
     plt.close(fig)
 
 
+VLM_METHODS = {
+    "real": "Fine-tuned VLM, real only",
+    "synthetic": "Fine-tuned VLM, + GenAI",
+    "detector_real": "Detector masks → rule caption, real only",
+    "detector_synthetic": "Detector masks → rule caption, + GenAI",
+}
+VLM_METRICS = {
+    "test_type_acc": "Type",
+    "test_loc_acc": "Location",
+    "test_size_acc": "Size",
+    "test_exact_acc": "Whole caption",
+}
+
+VERDICT = {"above": "better", "below": "worse", "on par": "within seed noise"}
+
+
+def vlm_stats(rows: list[dict[str, str]], k: str) -> dict[str, dict[str, Stat]]:
+    """Mean ± std over seeds of every caption metric, per method that was run."""
+    out: dict[str, dict[str, Stat]] = {}
+    for method in VLM_METHODS:
+        mine = [r for r in rows if r["method"] == method and str(r["k"]) == k]
+        if not mine:
+            continue
+        n_syn = int(mine[0].get("n_synthetic") or 0)
+        stats = {m: stat(rows, method, k, m, n_syn) for m in VLM_METRICS}
+        out[method] = {m: s for m, s in stats.items() if s is not None}
+    return out
+
+
+def vlm_markdown(stats: dict[str, dict[str, Stat]]) -> str:
+    head = "| Captioner | " + " | ".join(VLM_METRICS.values()) + " |"
+    lines = [head, "|---" * (len(VLM_METRICS) + 1) + "|"]
+    for method, by_metric in stats.items():
+        cells = [str(by_metric[m]) if m in by_metric else "—" for m in VLM_METRICS]
+        lines.append(f"| {VLM_METHODS[method]} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def vlm_headline(stats: dict[str, dict[str, Stat]]) -> str:
+    """One sentence: does adding GenAI images help the fine-tuned captioner (protocol rule)?"""
+    if "real" not in stats or "synthetic" not in stats:
+        return "Caption results are not complete yet."
+    parts = []
+    for m, name in VLM_METRICS.items():
+        a, b = stats["synthetic"][m], stats["real"][m]
+        verdict = VERDICT[compare(a, b)]
+        parts.append(f"{name.lower()} {b.mean:.2f} → {a.mean:.2f} ({verdict})")
+    return "Adding the GenAI images to the fine-tuned captioner: " + "; ".join(parts) + "."
+
+
 def replace_block(text: str, name: str, body: str) -> str:
     """Replace the text between <!-- report:NAME --> and <!-- /report:NAME -->."""
     start, end = f"<!-- report:{name} -->", f"<!-- /report:{name} -->"
@@ -341,6 +392,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--data-config", default="data")
     p.add_argument("--generate-config", default="generate")
     p.add_argument("--detector-config", default="detector")
+    p.add_argument("--vlm-config", default="vlm")
     p.add_argument("--dry-run", action="store_true", help="print the report, write nothing")
     return p.parse_args(argv)
 
@@ -357,6 +409,10 @@ def main(argv: list[str] | None = None) -> int:
     detector = read_rows(res / Path(get(det_cfg, "paths.detector_csv")).name)
     generation = read_rows(res / Path(get(gen_cfg, "paths.generation_csv")).name)
     quality = read_rows(res / Path(get(gen_cfg, "paths.quality_csv")).name)
+    vlm_cfg = load_config(args.vlm_config)
+    vlm_csv = res / Path(get(vlm_cfg, "paths.results_csv")).name
+    vlm = vlm_stats(read_rows(vlm_csv) if vlm_csv.is_file() else [], str(get(vlm_cfg, "k")))
+    vlm_md = f"{vlm_headline(vlm)}\n\n{vlm_markdown(vlm)}"
 
     table = main_table(baseline, detector, k_values, args.min_seeds)
     pc = per_class(baseline, detector, table, defects)
@@ -374,6 +430,8 @@ def main(argv: list[str] | None = None) -> int:
             per_class_markdown(pc, defects),
             "## Phase 3: generation and image quality (vs held-out real defects)",
             generation_markdown(generation, quality, k_values, defects),
+            "## Phase 7: defect captions on real test images (accuracy, mean ± std over seeds)",
+            vlm_md,
             "![mAP vs synthetic](plots/map_vs_synthetic.png)\n\n"
             "![per class](plots/per_class_ap.png)",
         ]
@@ -387,6 +445,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.readme.is_file():
         text = replace_block(args.readme.read_text(), "headline", f"> **Headline result:** {head}")
         text = replace_block(text, "results", main_md)
+        text = replace_block(text, "vlm", vlm_md)
         args.readme.write_text(text)
     print(f"[report] wrote {res / 'report.md'}, {res / 'plots'}, {args.readme}")
     return 0
